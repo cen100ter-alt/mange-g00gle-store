@@ -137,6 +137,11 @@ dialog .btn-row .btn{flex:1}
 }
 .up-btn{cursor:pointer;display:inline-flex;align-items:center;margin-inline-start:6px}
 </style>
+<style>
+#tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#tabs .btn{justify-content:center;min-height:48px;font-size:14px}
+#tabs .btn.on{outline:3px solid var(--v);outline-offset:1px}
+</style>
 </head>
 <body>
 <noscript><div style="padding:20px;text-align:center;background:#FEE4E2;color:#7a1a1a;font-weight:700">⚠️ هذه اللوحة تحتاج تفعيل JavaScript</div></noscript>
@@ -708,14 +713,14 @@ function renderPrintOrders(){
       <td>${esc(o.name||"")}</td>
       <td class="num-cell">${esc(o.phone||"")}</td>
       <td>${o.fileUrl?`<a href="${esc(o.fileUrl)}" target="_blank" style="color:var(--v);font-weight:700">📄 ${esc((o.fileName||"").substring(0,20))}</a>`:esc(o.fileName||"—")}</td>
-      <td style="font-size:12px">${o.color==="color"?"🌈 ملوّن":"⚫ أبيض"} • ${esc(o.size||"A4")} • ${o.sides==="double"?"وشين":"وش"} • ×${o.copies||1}</td>
+      <td style="font-size:12px">${o.color==="color"?"🌈 ملوّن":"⚫ أبيض"} • ${esc(o.size||"A4")} • ${o.sides==="double"?"وشين":"وش"} • ×${o.copies||1}${o.notes?`<br><b>${esc(o.notes)}</b>`:""}</td>
       <td>
         <select data-p-status="${esc(o.id)}" style="min-width:120px;font-size:12px;padding:5px">
           ${Object.keys(ST).map(k => `<option value="${k}" ${o.status===k?"selected":""}>${ST[k]}</option>`).join("")}
         </select>
       </td>
       <td style="white-space:nowrap;font-size:12px">${date}</td>
-      <td><a class="btn sm" style="background:#25D366;color:#fff" target="_blank" href="https://wa.me/${esc(String(o.phone||"").replace(/\D/g,""))}">💬</a></td>
+      <td><a class="btn sm" style="background:#25D366;color:#fff" target="_blank" href="https://wa.me/${String(o.phone||"").replace(/\D/g,"").replace(/^0(?=1)/,"20")}?text=${encodeURIComponent("أهلاً "+(o.name||"")+"، طلب الطباعة "+o.id+" جاهز")}">💬 جاهز</a></td>
     </tr>`;
   }).join("");
 }
@@ -1463,6 +1468,18 @@ document.addEventListener("click",e=>{
  f().addEventListener("input",prev);
  const o=window.openProductDialog;
  window.openProductDialog=function(c){o(c);const p=c?PRODUCTS.find(x=>x.code===c):null;f().value=(p&&p.colors)||"";prev()};
+})();
+</script>
+<script>
+(()=>{const old=glcRole;glcRole=()=>{const r=ROLE;if(r!=="owner"){old();document.querySelectorAll('#tabs .btn').forEach(b=>{if(/^(products|cat)/i.test(b.dataset.tab))b.style.display=''})}else old()};
+let list=[],code='';const box=document.createElement('div');
+document.getElementById('f_img').after(box);
+const draw=()=>{box.innerHTML='<p>صور إضافية (اختار كذا صورة، وبعدها احفظ المنتج)</p><input type="file" accept="image/*" multiple>'+list.map((u,i)=>`<span style="display:inline-block;margin:4px"><img src="${escAttr(u)}" width="60" height="60"><button type="button" data-i="${i}">✕</button></span>`).join('');
+ box.querySelector('input').onchange=async e=>{for(const f of e.target.files){const r=await api('uploadImage',{name:f.name,mime:f.type,data:await fileToBase64(f)});r.ok?list.push(r.url):toast('فشل رفع '+f.name,'bad')}draw()};
+ box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{list.splice(b.dataset.i,1);draw()})};
+let loaded=false;const open0=openProductDialog;
+openProductDialog=async c=>{open0(c);code=c||'';list=[];loaded=false;draw();try{const r=await api('getImages',{});if(r.ok){list=(code&&r.images[code])||[];loaded=true;draw()}}catch(e){}};
+document.addEventListener('submit',e=>{if(e.target.contains(box)&&loaded){const c=document.getElementById('f_code').value.trim();if(c)api('saveImages',{code:c,images:list}).then(r=>r.ok||toast('الصور الإضافية متحفظتش','bad'))}},true);
 })();
 </script>
 </body>
