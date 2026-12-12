@@ -486,7 +486,7 @@ const PUBLIC_ACTIONS = ["ping","getProducts","getCategories","getSettings"];
 let TOKEN = sessionStorage.getItem("glc_token") || "", ROLE = "owner";
 async function api(action, data){
   if(!data && PUBLIC_ACTIONS.includes(action)){
-    const r = await fetch(API + "?action=" + encodeURIComponent(action));
+    const r = await fetch(API + "?action=" + encodeURIComponent(action) + "&t=" + Date.now());
     return r.json();
   }
   const j = await fetch(API, { method:"POST", body: JSON.stringify({ ...(data||{}), action, token:TOKEN }) }).then(r => r.json());
@@ -1560,12 +1560,13 @@ const pane=()=>{const p=sec.querySelector("#pEl");if(!p)return;const u=U();let h
  if(!pick)h=`<div style="text-align:center;padding:18px 6px;color:#7a728f">👆 اضغط على أي <b>نص</b> أو <b>صورة</b> أو <b>إيموجي</b> أو <b>زرار</b> عشان تعدّله.<br>✋ واسحبه بالماوس عشان تحرّكه في أي مكان.</div>`;
  else{const nm=NAMES[pick.section],hr=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)">`;
   if(pick.img!==undefined)h=`<b>🖼️ صورة</b><br><img src="${escAttr(pick.img)}" style="max-width:100%;max-height:110px;margin:6px 0;border-radius:8px"><br><label class="btn sm" style="cursor:pointer">📤 ارفع صورة بدلها<input type="file" accept="image/*" id="vImg" hidden></label>
-   <div style="display:flex;gap:6px;margin-top:8px"><input id="vImgUrl" placeholder="أو الصق رابط صورة"><button class="btn sm" id="vImgGo">تطبيق</button></div>${(u.imgs||[]).some(r=>r.from===pick.img||r.to===pick.img)?' <button class="btn sm ghost" id="vImgUndo" style="margin-top:8px">↩️ الصورة الأصلية</button>':""}`;
+   <div style="display:flex;gap:6px;margin-top:8px"><input id="vImgUrl" placeholder="أو الصق رابط صورة"><button class="btn sm" id="vImgGo">تطبيق</button></div>${(u.emo||[]).some(r=>r.to===pick.img)?' <button class="btn sm ghost" id="vEmoUndo" style="margin-top:8px">↩️ رجّع الإيموجي</button>':""}${(u.imgs||[]).some(r=>r.from===pick.img||r.to===pick.img)?' <button class="btn sm ghost" id="vImgUndo" style="margin-top:8px">↩️ الصورة الأصلية</button>':""}`;
   else if(pick.noText)h=`<small style="color:#7a728f">العنصر ده مفيهوش نص مباشر — عدّل شكله ومكانه من تحت، أو اضغط على النص نفسه.</small>`;
   else{const sc=(u.rules||[]).some(r=>r.to===pick.text);
    h=`<b>✏️ النص / الإيموجي</b><textarea id="vNew" rows="2" style="margin:8px 0">${esc(pick.text)}</textarea>
    ${pick.count>1?`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700"><input type="checkbox" id="vAll" style="width:auto"> غيّره في كل الموقع (${pick.count} مكان)</label>`:""}
-   <div style="margin-top:8px"><button class="btn sm" id="vApply">💾 تغيير وحفظ</button> <button class="btn sm bad" id="vDel">حذف</button>${sc?' <button class="btn sm ghost" id="vUndo">↩️ الأصل</button>':""}</div>`}
+   <div style="margin-top:8px"><label class="btn sm ghost" style="cursor:pointer">🖼️ صورة بدل النص/الإيموجي<input type="file" accept="image/*" id="vEmoImg" hidden></label></div><div style="margin-top:8px"><button class="btn sm" id="vApply">💾 تغيير وحفظ</button> <button class="btn sm bad" id="vDel">حذف</button>${sc?' <button class="btn sm ghost" id="vUndo">↩️ الأصل</button>':""}</div>`}
+  if(pick.linkPath)h+=hr+`<b>🔗 رابط الزرار</b><div style="display:flex;gap:6px;margin-top:6px"><input id="vLink" dir="ltr" value="${escAttr(pick.href||"")}" placeholder="https://... أو #shop أو https://wa.me/20..."><button class="btn sm" id="vLinkGo">تطبيق</button></div>${(u.links||[]).some(r=>r.sel===pick.linkPath)?'<button class="btn sm ghost" id="vLinkUndo" style="margin-top:6px">↩️ الرابط الأصلي</button>':""}`;
   h+=hr+`<b>📍 المكان والحجم</b>${pick.fixed?'<div class="hint">🧲 ده عنصر ثابت على الشاشة (زي زرار الواتس) — اسحبه بالماوس لأي مكان.</div>':'<div class="hint">اسحب العنصر بالماوس، أو استخدم الأشرطة.</div>'}
    ${rng("tx","يمين/شمال",-900,900,draft.tx||0,"px")}${rng("ty","فوق/تحت",-900,900,draft.ty||0,"px")}${rng("s","الحجم",20,300,draft.s||100,"%")}
    <button class="btn sm ghost" id="vPos">↺ رجّع مكانه وحجمه</button>`;
@@ -1622,33 +1623,44 @@ addEventListener("message",e=>{if(!F||e.source!==F.contentWindow||!e.data)return
  if(d.glc==="moved"&&pick&&pick.path===d.path){draft={...draft,...d.st};commit();pane()}});
 addEventListener("resize",()=>built&&fit());
 t.addEventListener("click",()=>{if(ROLE!=="owner")return toast("⛔ التعديل للمديرين فقط","bad");if(!built)build();pick=null;pane();try{renderSiteEditor()}catch(e){}try{glcThemeLoad()}catch(e){}fit();
- document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==sec);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t))})})();
+ document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==sec);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t))})
+sec.addEventListener("change",async ev=>{if(ev.target.id!=="vEmoImg")return;const f=ev.target.files[0];if(!f||!pick||pick.text==null)return;const from=pick.text;status("⏳ جاري الرفع");
+ try{const{b,mime}=await shrinkImg(f,256);const r=await api("uploadImage",{name:f.name,mime,data:b});if(!r.ok)throw 0;save(u=>{u.emo=u.emo||[];const x=u.emo.find(y=>y.from===from);x?x.to=r.url:u.emo.push({from,to:r.url});pick=null})}catch(x){toast("فشل الرفع","bad")}});
+sec.addEventListener("click",ev=>{if(ev.target.id==="vEmoUndo"&&pick)save(u=>{u.emo=(u.emo||[]).filter(r=>r.to!==pick.img);pick=null})});
+
+sec.addEventListener("click",ev=>{if(!pick)return;if(ev.target.id==="vLinkGo"){const v=sec.querySelector("#vLink").value.trim();if(!v)return;const sel=pick.linkPath;save(u=>{u.links=u.links||[];const x=u.links.find(r=>r.sel===sel);x?x.to=v:u.links.push({sel,to:v});pick=null})}
+ if(ev.target.id==="vLinkUndo"){const sel=pick.linkPath;save(u=>{u.links=(u.links||[]).filter(r=>r.sel!==sel);pick=null})}});
+})();
 </script>
 <script id="glc-perms">
 /* صلاحيات متقدمة: المدير = كل حاجة | الموظف = اللي المدير يحدده (والسيرفر بيتحقق كمان) */
-const PERM_LIST=[["orders","📦 الطلبات"],["printOrders","🖨️ طلبات الطباعة"],["products","🛍️ المنتجات"],["cats","🗂️ الفئات"],["stats","📊 الإحصائيات"]];
+const PERM_LIST=[["orders","📦 الطلبات"],["printOrders","🖨️ طلبات الطباعة"],["products","🛍️ المنتجات"],["cats","🗂️ الفئات"],["stats","📊 الإحصائيات"],["site","✏️ تعديل الموقع واللينكات والثيمات"],["admins","👥 إدارة الموظفين"],["audit","📜 السجل"]];
 const PERM_DEFAULT=["orders","printOrders","products","cats"];
-const OWNER_ONLY=["visual","admins","audit","site","themes"];
+const OWNER_ONLY=["site","admins","audit"];
+const TAB_PERM={visual:"site",themes:"site"};
 window.MYPERMS=null;window.ADMINS_CACHE=[];
 (()=>{const _api=api;api=async function(a,d){const r=await _api(a,d);
- if(r&&r.ok){if((a==="login"||a==="me")&&r.perms)window.MYPERMS=r.perms;if(a==="listAdmins")window.ADMINS_CACHE=r.admins||[]}return r};})();
-function glcAllowed(){if(ROLE==="owner")return null;return[...(Array.isArray(window.MYPERMS)?window.MYPERMS:PERM_DEFAULT),"account"]}
+ if(r&&r.ok){if(a==="login"||a==="me")window.MYPERMS=r.perms||null;if(a==="listAdmins")window.ADMINS_CACHE=r.admins||[]}return r};})();
+function glcAllowed(){if(window.IS_DEV)return null;const p=Array.isArray(window.MYPERMS)?window.MYPERMS:(ROLE==="owner"?PERM_LIST.map(x=>x[0]):PERM_DEFAULT);return[...p,"account"]}
 function glcApplyPerms(){const al=glcAllowed();let first=null;
- document.querySelectorAll("#tabs .btn").forEach(b=>{const k=b.dataset.tab;const show=!al||(al.includes(k)&&!OWNER_ONLY.includes(k));b.style.display=show?"":"none";if(show&&!first)first=b});
+ document.querySelectorAll("#tabs .btn").forEach(b=>{const k=b.dataset.tab;const p=TAB_PERM[k]||k;const show=!al||(al.includes(p)&&(ROLE==="owner"||!OWNER_ONLY.includes(p)));b.style.display=show?"":"none";if(show&&!first)first=b});
  const cur=[...document.querySelectorAll('section[role="tabpanel"]')].find(s=>!s.hidden);
- if(al&&cur&&!al.includes(cur.id)&&first)first.click()}
+ if(al&&cur&&!al.includes(TAB_PERM[cur.id]||cur.id)&&first)first.click()}
 (()=>{const oldRole=glcRole;glcRole=()=>{oldRole();glcApplyPerms()}})();
 function glcPermsUI(){if(!document.getElementById("admR")||document.getElementById("permBox"))return;
  const box=document.createElement("div");box.id="permBox";box.className="f";box.style.display="none";
- box.innerHTML=`<label>🔐 الموظف يقدر يفتح إيه؟</label><div class="g2">${PERM_LIST.map(([k,n])=>`<label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-perm="${k}" style="width:auto"> ${n}</label>`).join("")}</div><div class="hint">المدير بيشوف كل حاجة. التعديل والمشرفين والسجل للمديرين فقط ومش بتتمنح للموظفين.</div>`;
+ box.innerHTML=`<label>🔐 يقدر يفتح إيه؟</label><div class="g2">${PERM_LIST.map(([k,n])=>`<label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-perm="${k}" style="width:auto" > ${n}</label>`).join("")}</div><div class="hint">المبرمج بيحدد صلاحيات المدير، والمدير بيحدد صلاحيات الموظف من اللي عنده بس.</div>`;
  document.getElementById("admA").closest(".g2").after(box);
- const sync=()=>box.style.display=document.getElementById("admR").value==="staff"?"block":"none";
- document.getElementById("admR").addEventListener("change",sync);
- box._sync=sync;box._fill=u=>{const a=(window.ADMINS_CACHE||[]).find(x=>String(x.user).toLowerCase()===String(u).toLowerCase());const L=a&&Array.isArray(a.perms)?a.perms:PERM_DEFAULT;box.querySelectorAll("[data-perm]").forEach(c=>c.checked=L.includes(c.dataset.perm))};
- box._fill("");sync()}
+ const role=()=>document.getElementById("admR").value;
+ const sync=()=>{const r=role();box.style.display=(r==="staff"||window.IS_DEV)?"block":"none";const al=glcAllowed();
+  box.querySelectorAll("[data-perm]").forEach(c=>{const k=c.dataset.perm;c.disabled=(r==="staff"&&OWNER_ONLY.includes(k))||!!(al&&!al.includes(k));if(c.disabled)c.checked=false})};
+ box._sync=sync;box._fill=u=>{const a=(window.ADMINS_CACHE||[]).find(x=>String(x.user).toLowerCase()===String(u).toLowerCase());
+  const L=a&&Array.isArray(a.perms)?a.perms:(role()==="owner"?PERM_LIST.map(x=>x[0]):PERM_DEFAULT);box.querySelectorAll("[data-perm]").forEach(c=>c.checked=L.includes(c.dataset.perm));sync()};
+ document.getElementById("admR").addEventListener("change",()=>box._fill(document.getElementById("admU").value.trim()));
+ box._fill("")}
 glcAdminSave=async function(){const g=id=>document.getElementById(id);
  const d={target:g("admU").value.trim(),pass:g("admP").value,role:g("admR").value,active:g("admA").value,
-  perms:[...document.querySelectorAll("[data-perm]")].filter(c=>c.checked).map(c=>c.dataset.perm)};
+  perms:[...document.querySelectorAll("[data-perm]")].filter(c=>c.checked&&!c.disabled).map(c=>c.dataset.perm)};
  const r=await api("saveAdmin",d);if(!r.ok)return toast("❌ "+r.error,"bad");
  toast("✅ اتحفظ");g("admP").value="";glcAdmins()};
 document.addEventListener("click",e=>{
@@ -1656,5 +1668,37 @@ document.addEventListener("click",e=>{
  const ae=e.target.closest("[data-ae]");if(ae){glcPermsUI();setTimeout(()=>{const b=document.getElementById("permBox");if(b){b._fill(ae.dataset.ae.split("|")[0]);b._sync()}},0)}});
 </script>
 
+<script id="glc-adm-mode">
+(()=>{const g=id=>document.getElementById(id);let editing=null;
+const card=()=>g("admU").closest(".card");
+const mode=u=>{editing=u||null;const c=card(),h=c.querySelector("h3"),lab=g("admP").closest(".f").querySelector("label"),sv=c.querySelector('button[onclick="glcAdminSave()"]');
+ let cn=g("admCancel");if(!cn){cn=document.createElement("button");cn.id="admCancel";cn.className="btn ghost";cn.type="button";cn.textContent="✖ إلغاء — موظف جديد";cn.style.marginInlineStart="8px";cn.onclick=()=>{mode(null);g("admU").value="";g("admP").value=""};sv.after(cn)}
+ if(editing){h.textContent="✏️ تعديل الموظف: "+editing;g("admU").value=editing;g("admU").readOnly=true;g("admU").style.opacity=.6;lab.textContent="كلمة مرور جديدة (اتركها فاضية لو مش هتغيّرها)";sv.textContent="💾 حفظ التعديلات";cn.style.display="";c.style.borderInlineStart="4px solid #f59e0b"}
+ else{h.textContent="➕ إضافة موظف / مشرف جديد";g("admU").readOnly=false;g("admU").style.opacity=1;lab.textContent="كلمة المرور (مطلوبة — 6 حروف على الأقل)";sv.textContent="➕ إضافة";cn.style.display="none";c.style.borderInlineStart="4px solid #16a34a";
+  const b=g("permBox");b&&b._fill&&b._fill("")}};
+const old=glcAdminSave;
+glcAdminSave=async function(){const u=g("admU").value.trim();
+ if(!editing){if(!/^[\w.\-]{3,40}$/.test(u))return toast("❌ اسم المستخدم 3 حروف إنجليزي/أرقام على الأقل","bad");
+  if((window.ADMINS_CACHE||[]).some(a=>String(a.user).toLowerCase()===u.toLowerCase()))return toast("❌ الاسم ده موجود — اضغط ✏️ جنبه لو عايز تعدّله","bad");
+  if(g("admP").value.length<6)return toast("❌ الباسورد 6 حروف على الأقل","bad")}
+ else if(g("admP").value&&g("admP").value.length<6)return toast("❌ الباسورد الجديد 6 حروف على الأقل","bad");
+ const wasAdd=!editing;await old();if(!g("admP").value){mode(null);if(wasAdd||true)g("admU").value=""}};
+document.addEventListener("click",e=>{if(!g("admU"))return;const ae=e.target.closest("[data-ae]");if(ae){mode(ae.dataset.ae.split("|")[0]);return}
+ if(e.target.closest('[data-tab="admins"]'))setTimeout(()=>mode(editing),50)});
+g("admU")&&mode(null);
+})();
+</script>
+<script id="glc-dev-ui">
+/* طبقة المبرمج: المدير العادي مايقدرش يلمس المشرفين ولا حساب المبرمج */
+(()=>{const _a=api;api=async function(x,d){const r=await _a(x,d);if(r&&r.ok&&(x==="login"||x==="me")&&r.dev)window.IS_DEV=true;return r};
+const post=()=>{document.querySelectorAll("#admBody tr").forEach(tr=>{const b=tr.querySelector("[data-ae]");if(!b)return;const r=b.dataset.ae.split("|")[1];
+  if(r==="dev"){const l=tr.querySelector(".rl");l&&(l.textContent="🛡️ مبرمج");tr.lastElementChild.innerHTML="🔒 محمي"}
+  else if(r==="owner"&&!window.IS_DEV)tr.lastElementChild.innerHTML="🔒 للمبرمج فقط"})
+ const o=document.querySelector('#admR option[value="owner"]');o&&(o.hidden=o.disabled=!window.IS_DEV)};
+const _g=glcAdmins;glcAdmins=async function(){await _g.apply(this,arguments);post()};
+document.addEventListener("click",e=>{if(e.target.closest('[data-tab="admins"]'))setTimeout(post,300)})})();
+/* بعد الريفريش: هات الدور والصلاحيات من السيرفر تاني */
+if(TOKEN)api("me").then(r=>{if(r.ok){CURRENT_USER=r.user;ROLE=r.role;glcRole()}}).catch(()=>{});
+</script>
 </body>
 </html>
