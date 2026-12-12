@@ -73,7 +73,7 @@ td img{width:44px;height:44px;object-fit:cover;border-radius:8px;background:var(
 /* ===== Status badges ===== */
 .st{padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:800;background:var(--warn);display:inline-block;white-space:nowrap}
 .st.contacted{background:#DDE6FF;color:#1E3AE0}
-.st.delivered{background:#D1FADF;color:#0E9457}
+.st.printing{background:#FEF0C7;color:#B54708}.st.ready{background:#D1E9FF;color:#175CD3}.st.delivered{background:#D1FADF;color:#0E9457}
 .st.cancelled{background:#FEE4E2;color:#B42318}
 .st.new{background:#FFF3CD;color:#8A6D00}
 
@@ -142,7 +142,7 @@ dialog .btn-row .btn{flex:1}
 #tabs .btn{justify-content:center;min-height:48px;font-size:14px}
 #tabs .btn.on{outline:3px solid var(--v);outline-offset:1px}
 </style>
-</head>
+<meta name="robots" content="noindex,nofollow"></head>
 <body>
 <noscript><div style="padding:20px;text-align:center;background:#FEE4E2;color:#7a1a1a;font-weight:700">⚠️ هذه اللوحة تحتاج تفعيل JavaScript</div></noscript>
 
@@ -192,7 +192,7 @@ dialog .btn-row .btn{flex:1}
         <option value="all">كل الحالات</option>
         <option value="new">جديد</option>
         <option value="contacted">تم التواصل</option>
-        <option value="delivered">تم التسليم</option>
+        <option value="printing">جاري التجهيز/الطباعة</option><option value="ready">جاهز للاستلام</option><option value="delivered">تم التسليم</option>
         <option value="cancelled">ملغي</option>
       </select>
       <input id="oFrom" type="date" style="max-width:160px" title="من تاريخ">
@@ -220,7 +220,7 @@ dialog .btn-row .btn{flex:1}
         <option value="all">كل الحالات</option>
         <option value="new">جديد</option>
         <option value="contacted">تم التواصل</option>
-        <option value="delivered">تم التسليم</option>
+        <option value="printing">جاري التجهيز/الطباعة</option><option value="ready">جاهز للاستلام</option><option value="delivered">تم التسليم</option>
         <option value="cancelled">ملغي</option>
       </select>
       <button class="btn ghost" id="exportPrintCsv">📥 CSV</button>
@@ -465,7 +465,7 @@ let CATS     = [];
 let SETTINGS = {};
 let CURRENT_USER = "";
 
-const ST = { new:"جديد", contacted:"تم التواصل", delivered:"تم التسليم", cancelled:"ملغي" };
+const ST = { new:"جديد", contacted:"تم التواصل", delivered:"تم التسليم", cancelled:"ملغي",printing:"جاري التجهيز/الطباعة",ready:"جاهز للاستلام"};
 const DELIVERY = { pickup:"استلام من الفرع", delivery:"توصيل", shipping:"شحن" };
 
 /* ==================== HELPERS ==================== */
@@ -1491,6 +1491,27 @@ document.addEventListener("change",async e=>{const f=e.target.files&&e.target.fi
  try{const r=await api("uploadImage",{name:f.name,mime:f.type,data:await fileToBase64(f)});
   if(!r.ok)throw 0;inp.value=r.url;let im=row.querySelector("img");if(!im){im=new Image();im.width=im.height=40;im.style.cssText="object-fit:cover;border-radius:8px";row.prepend(im)}im.src=r.url;toast("اترفعت — دوس حفظ الفئات","ok")}
  catch(x){toast("فشل رفع الصورة","bad")}});
+</script>
+<script>
+(()=>{const csv=(n,rows)=>{if(!rows||!rows.length)return toast("مفيش بيانات","bad");const k=[...new Set(rows.flatMap(Object.keys))].filter(x=>!/^_/.test(x)),q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const b=new Blob(["\ufeff"+[k.map(q).join(","),...rows.map(r=>k.map(x=>q(r[x])).join(","))].join("\n")],{type:"text/csv"});const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=n+".csv";l.click()};
+const box=document.createElement("div");box.style.cssText="position:fixed;bottom:12px;left:12px;z-index:50;display:flex;gap:6px";
+[["📦 منتجات",()=>PRODUCTS,"products"],["🧾 طلبات",()=>ORDERS,"orders"],["🖨️ طباعة",()=>PRINT_ORDERS,"print-orders"]].forEach(([t,g,n])=>{const b=document.createElement("button");b.className="btn sm";b.textContent="⬇️ "+t;b.onclick=()=>{try{csv(n,g())}catch(e){toast("افتح التبويب الأول","bad")}};box.append(b)});document.body.append(box);
+let last=null;const beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.25)}catch(e){}};
+setInterval(async()=>{try{const [o,p]=await Promise.all([api("getOrders",{}),api("getPrintOrders",{})]);if(!o.ok||!p.ok)return;const n=o.orders.length+p.orders.length;
+ if(last!==null&&n>last){beep();toast("🔔 طلب جديد وصل","ok")}last=n}catch(e){}},60000);
+})();
+</script>
+<script>
+(()=>{const b=document.createElement("button");b.className="btn sm";b.textContent="📊 إحصائيات";b.style.cssText="position:fixed;bottom:12px;left:290px;z-index:50";
+b.onclick=()=>{try{const day=d=>String(d||"").slice(0,10),top={},per={},now=Date.now();
+ ORDERS.forEach(o=>{if(o.status==="cancelled")return;day(o.createdAt)&&(per[day(o.createdAt)]=(per[day(o.createdAt)]||0)+1);
+  String(o.items||"").split("\n").forEach(l=>{const m=l.match(/^\d+\.\s*(.+?)\s*\(كود:.*?\)\s*×\s*(\d+)/);if(m)top[m[1]]=(top[m[1]]||0)+ +m[2]})});
+ const t=Object.entries(top).sort((x,y)=>y[1]-x[1]).slice(0,10),days=[...Array(7)].map((_,i)=>day(new Date(now-i*864e5).toISOString()));
+ const d=document.createElement("dialog");d.style.cssText="max-width:520px;width:92%;border-radius:16px;padding:20px";
+ d.innerHTML=`<h3>📊 الإحصائيات</h3><p>طلبات المتجر: <b>${ORDERS.length}</b> — طلبات الطباعة: <b>${PRINT_ORDERS.length}</b></p>
+ <b>آخر 7 أيام</b><br>${days.map(x=>x+": "+(per[x]||0)).join("<br>")}<br><br><b>أكتر المنتجات طلباً</b><ol>${t.map(x=>`<li>${esc(x[0])} — ${x[1]}</li>`).join("")||"<li>مفيش بيانات</li>"}</ol><button class="btn" onclick="this.closest('dialog').remove()">إغلاق</button>`;
+ document.body.append(d);d.showModal()}catch(e){toast("افتح تبويب الطلبات الأول","bad")}};document.body.append(b)})();
 </script>
 </body>
 </html>
