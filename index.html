@@ -1493,25 +1493,37 @@ document.addEventListener("change",async e=>{const f=e.target.files&&e.target.fi
  catch(x){toast("فشل رفع الصورة","bad")}});
 </script>
 <script>
-(()=>{const csv=(n,rows)=>{if(!rows||!rows.length)return toast("مفيش بيانات","bad");const k=[...new Set(rows.flatMap(Object.keys))].filter(x=>!/^_/.test(x)),q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- const b=new Blob(["\ufeff"+[k.map(q).join(","),...rows.map(r=>k.map(x=>q(r[x])).join(","))].join("\n")],{type:"text/csv"});const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=n+".csv";l.click()};
-const box=document.createElement("div");box.style.cssText="position:fixed;bottom:12px;left:12px;z-index:50;display:flex;gap:6px";
-[["📦 منتجات",()=>PRODUCTS,"products"],["🧾 طلبات",()=>ORDERS,"orders"],["🖨️ طباعة",()=>PRINT_ORDERS,"print-orders"]].forEach(([t,g,n])=>{const b=document.createElement("button");b.className="btn sm";b.textContent="⬇️ "+t;b.onclick=()=>{try{csv(n,g())}catch(e){toast("افتح التبويب الأول","bad")}};box.append(b)});document.body.append(box);
+(()=>{const AR={code:"الكود",name:"الاسم",category:"الفئة",price:"السعر",image:"رابط الصورة",available:"متاح",createdAt:"التاريخ",colors:"الألوان",id:"رقم الطلب",phone:"التليفون",address:"العنوان",area:"المنطقة",delivery:"الاستلام",branch:"الفرع",items:"المنتجات",notes:"ملاحظات",totalCount:"عدد القطع",status:"الحالة",total:"الإجمالي",coupon:"الكوبون",assignee:"المسؤول",adminNote:"ملاحظة داخلية",fileName:"اسم الملف",fileUrl:"رابط الملف",type:"الخدمة",color:"اللون",copies:"النسخ",size:"المقاس",sides:"الوجه"};
+const ST_AR={new:"جديد",contacted:"تم التواصل",printing:"جاري التجهيز",ready:"جاهز للاستلام",delivered:"تم التسليم",cancelled:"ملغي"};
+const load=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
+const csv=async(n,rows)=>{if(!rows||!rows.length)return toast("مفيش بيانات","bad");
+ try{await load()}catch(e){return toast("مفيش نت لتحميل أداة Excel","bad")}
+ const k=[...new Set(rows.flatMap(Object.keys))].filter(x=>!/^_|salt|hash/.test(x));
+ const cell=(x,v)=>x==="createdAt"&&v?new Date(v).toLocaleString("ar-EG"):x==="status"?(ST_AR[v]||v):x==="available"?(v==="no"?"لا":"نعم"):x==="color"?(v==="color"?"ملوّن":"أبيض وأسود"):x==="sides"?(v==="double"?"وشين":"وش"):x==="delivery"?(v==="delivery"?"توصيل":"استلام"):(v??"");
+ const ws=XLSX.utils.aoa_to_sheet([k.map(x=>AR[x]||x),...rows.map(r=>k.map(x=>cell(x,r[x])))]);
+ ws["!cols"]=k.map(x=>({wch:/items|address|notes|image|fileUrl|colors/.test(x)?45:/name|type|fileName/.test(x)?24:14}));
+ const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,"البيانات");
+ XLSX.writeFile(wb,n+"-"+new Date().toISOString().slice(0,10)+".xlsx")};
+[["#orders",()=>ORDERS,"orders"],["#printOrders",()=>PRINT_ORDERS,"print-orders"],["#products",()=>PRODUCTS,"products"]].forEach(([s,g,n])=>{const bar=document.querySelector(s+" .bar");if(!bar)return;const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="⬇️ تصدير Excel";b.onclick=()=>{try{csv(n,g())}catch(e){toast("البيانات لسه بتتحمّل","bad")}};bar.append(b)});
 let last=null;const beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.25)}catch(e){}};
 setInterval(async()=>{try{const [o,p]=await Promise.all([api("getOrders",{}),api("getPrintOrders",{})]);if(!o.ok||!p.ok)return;const n=o.orders.length+p.orders.length;
  if(last!==null&&n>last){beep();toast("🔔 طلب جديد وصل","ok")}last=n}catch(e){}},60000);
 })();
 </script>
 <script>
-(()=>{const b=document.createElement("button");b.className="btn sm";b.textContent="📊 إحصائيات";b.style.cssText="position:fixed;bottom:12px;left:290px;z-index:50";
-b.onclick=()=>{try{const day=d=>String(d||"").slice(0,10),top={},per={},now=Date.now();
- ORDERS.forEach(o=>{if(o.status==="cancelled")return;day(o.createdAt)&&(per[day(o.createdAt)]=(per[day(o.createdAt)]||0)+1);
+(()=>{const tabs=document.getElementById("tabs");if(!tabs)return;
+const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="stats";t.setAttribute("role","tab");t.textContent="📊 الإحصائيات";tabs.append(t);
+const s=document.createElement("section");s.id="stats";s.setAttribute("role","tabpanel");s.hidden=true;document.getElementById("account").after(s);
+const draw=()=>{const day=d=>String(d||"").slice(0,10),top={},per={},st={};
+ ORDERS.forEach(o=>{st[o.status]=(st[o.status]||0)+1;if(o.status==="cancelled")return;per[day(o.createdAt)]=(per[day(o.createdAt)]||0)+1;
   String(o.items||"").split("\n").forEach(l=>{const m=l.match(/^\d+\.\s*(.+?)\s*\(كود:.*?\)\s*×\s*(\d+)/);if(m)top[m[1]]=(top[m[1]]||0)+ +m[2]})});
- const t=Object.entries(top).sort((x,y)=>y[1]-x[1]).slice(0,10),days=[...Array(7)].map((_,i)=>day(new Date(now-i*864e5).toISOString()));
- const d=document.createElement("dialog");d.style.cssText="max-width:520px;width:92%;border-radius:16px;padding:20px";
- d.innerHTML=`<h3>📊 الإحصائيات</h3><p>طلبات المتجر: <b>${ORDERS.length}</b> — طلبات الطباعة: <b>${PRINT_ORDERS.length}</b></p>
- <b>آخر 7 أيام</b><br>${days.map(x=>x+": "+(per[x]||0)).join("<br>")}<br><br><b>أكتر المنتجات طلباً</b><ol>${t.map(x=>`<li>${esc(x[0])} — ${x[1]}</li>`).join("")||"<li>مفيش بيانات</li>"}</ol><button class="btn" onclick="this.closest('dialog').remove()">إغلاق</button>`;
- document.body.append(d);d.showModal()}catch(e){toast("افتح تبويب الطلبات الأول","bad")}};document.body.append(b)})();
+ const tp=Object.entries(top).sort((x,y)=>y[1]-x[1]).slice(0,10),days=[...Array(7)].map((_,i)=>day(new Date(Date.now()-i*864e5).toISOString()));
+ const card=(n,l)=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`;
+ s.innerHTML=`<div class="stats">${card(ORDERS.length,"طلبات المتجر")}${card(PRINT_ORDERS.length,"طلبات الطباعة")}${card(ORDERS.filter(o=>o.status==="new").length,"طلبات جديدة")}${card(PRODUCTS.length,"منتج")}</div>
+ <div class="tbl-wrap"><table><thead><tr><th>اليوم</th><th>عدد الطلبات</th></tr></thead><tbody>${days.map(x=>`<tr><td>${x}</td><td>${per[x]||0}</td></tr>`).join("")}</tbody></table></div><br>
+ <div class="tbl-wrap"><table><thead><tr><th>أكتر المنتجات طلباً</th><th>الكمية</th></tr></thead><tbody>${tp.map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]}</td></tr>`).join("")||'<tr><td colspan="2">مفيش بيانات</td></tr>'}</tbody></table></div>`};
+t.addEventListener("click",()=>{try{draw()}catch(e){s.innerHTML="<p>افتح تبويب الطلبات الأول لتحميل البيانات</p>"}
+ document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==s);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t))})})();
 </script>
 </body>
 </html>
