@@ -1525,5 +1525,136 @@ const draw=()=>{const day=d=>String(d||"").slice(0,10),top={},per={},st={};
 t.addEventListener("click",()=>{try{draw()}catch(e){s.innerHTML="<p>افتح تبويب الطلبات الأول لتحميل البيانات</p>"}
  document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==s);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t))})})();
 </script>
+<script id="glc-visual-tab">
+(()=>{const tabs=document.getElementById("tabs");if(!tabs)return;
+/* تبويب واحد "تعديل" بدل تبويبات الموقع والثيمات */
+tabs.querySelectorAll('[data-tab="site"],[data-tab="themes"],[data-tab="uiedit"],[data-tab="visual"]').forEach(b=>b.remove());
+const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="visual";t.setAttribute("role","tab");t.textContent="✏️ تعديل";tabs.prepend(t);
+const sec=document.createElement("section");sec.id="visual";sec.setAttribute("role","tabpanel");sec.hidden=true;document.getElementById("account").after(sec);
+const NAMES={categories:"الفئات",shop:"المتجر",services:"الخدمات",printing:"الطباعة",branches:"الفروع",about:"من نحن"};
+const SIZES={desk:[1280,760],tab:[820,1000],phone:[390,760]};
+let mode="desk",pick=null,draft=null,F,built=false,editing=true,timer=null;
+const url=()=>(localStorage.glcStoreUrl||"https://g00gle-library-store.vercel.app").replace(/\/$/,"");
+const clone=()=>JSON.parse(JSON.stringify(SETTINGS||{}));
+const U=()=>(SETTINGS||{}).ui||{};
+const reload=()=>{F.src=url()+"/?glcEdit=1&t="+Date.now()};
+const status=m=>{const s=sec.querySelector("#vSt");if(s)s.textContent=m};
+/* حفظ متسلسل عشان الحفظات ماتتخانقش */
+let q=Promise.resolve();
+const save=(fn,o={})=>q=q.then(async()=>{const s=clone();const u=s.ui=s.ui||{};u.rules=u.rules||[];u.hide=u.hide||[];u.imgs=u.imgs||[];u.styles=u.styles||[];
+ u.order=[...(u.order||[]),...Object.keys(NAMES)].filter((x,i,A)=>NAMES[x]&&A.indexOf(x)===i);fn(u);
+ try{const r=await api("saveSettings",{settings:s});if(r.ok){SETTINGS=s;if(o.quiet)status("✅ اتحفظ");else{toast("✅ اتحفظ");reload();pane()}}else{status("");toast("❌ "+(r.error||"محتاج صلاحية مدير"),"bad")}}catch(e){toast("❌ "+e.message,"bad")}});
+const fit=()=>{const w=sec.querySelector("#vpWrap");if(!w||!F)return;const [W,H]=SIZES[mode];
+ const k=Math.min(1,(w.clientWidth-(mode==="desk"?0:24))/W);
+ const frame=mode==="desk"?"border:0":"border:8px solid #222;border-radius:"+(mode==="phone"?"28px":"20px");
+ F.style.cssText=`width:${W}px;height:${Math.round(H/k)}px;${frame};transform:scale(${k});transform-origin:top center;position:absolute;left:50%;top:0;margin-left:${-W/2}px;background:#fff`;
+ w.style.height=Math.round(H+(mode==="desk"?0:20))+"px"};
+const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||"");
+/* حفظ تلقائي لشكل ومكان العنصر */
+const KEYS=["tx","ty","s","r","o","fs","color","bg","hide"];
+const live=()=>{F&&F.contentWindow&&F.contentWindow.postMessage({glc:"style",path:pick.path,st:clean()},"*")};
+const clean=()=>{const o={};KEYS.forEach(k=>{if(draft[k]!==undefined&&draft[k]!==""&&draft[k]!==false)o[k]=draft[k]});return Object.keys(o).length?o:null};
+const commit=()=>{clearTimeout(timer);status("⏳ بيحفظ...");const path=pick.path,st=clean();timer=setTimeout(()=>save(u=>{u.styles=u.styles.filter(x=>x.sel!==path);if(st)u.styles.push({sel:path,...st})},{quiet:true}),700)};
+const rng=(k,label,min,max,val,unit,step=1)=>`<div class="rg"><label>${label} <b data-o="${k}">${val}${unit}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+const pane=()=>{const p=sec.querySelector("#pEl");if(!p)return;const u=U();let h="";
+ if(!pick)h=`<div style="text-align:center;padding:18px 6px;color:#7a728f">👆 اضغط على أي <b>نص</b> أو <b>صورة</b> أو <b>إيموجي</b> أو <b>زرار</b> عشان تعدّله.<br>✋ واسحبه بالماوس عشان تحرّكه في أي مكان.</div>`;
+ else{const nm=NAMES[pick.section],hr=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)">`;
+  if(pick.img!==undefined)h=`<b>🖼️ صورة</b><br><img src="${escAttr(pick.img)}" style="max-width:100%;max-height:110px;margin:6px 0;border-radius:8px"><br><label class="btn sm" style="cursor:pointer">📤 ارفع صورة بدلها<input type="file" accept="image/*" id="vImg" hidden></label>
+   <div style="display:flex;gap:6px;margin-top:8px"><input id="vImgUrl" placeholder="أو الصق رابط صورة"><button class="btn sm" id="vImgGo">تطبيق</button></div>${(u.imgs||[]).some(r=>r.from===pick.img||r.to===pick.img)?' <button class="btn sm ghost" id="vImgUndo" style="margin-top:8px">↩️ الصورة الأصلية</button>':""}`;
+  else if(pick.noText)h=`<small style="color:#7a728f">العنصر ده مفيهوش نص مباشر — عدّل شكله ومكانه من تحت، أو اضغط على النص نفسه.</small>`;
+  else{const sc=(u.rules||[]).some(r=>r.to===pick.text);
+   h=`<b>✏️ النص / الإيموجي</b><textarea id="vNew" rows="2" style="margin:8px 0">${esc(pick.text)}</textarea>
+   ${pick.count>1?`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700"><input type="checkbox" id="vAll" style="width:auto"> غيّره في كل الموقع (${pick.count} مكان)</label>`:""}
+   <div style="margin-top:8px"><button class="btn sm" id="vApply">💾 تغيير وحفظ</button> <button class="btn sm bad" id="vDel">حذف</button>${sc?' <button class="btn sm ghost" id="vUndo">↩️ الأصل</button>':""}</div>`}
+  h+=hr+`<b>📍 المكان والحجم</b>${pick.fixed?'<div class="hint">🧲 ده عنصر ثابت على الشاشة (زي زرار الواتس) — اسحبه بالماوس لأي مكان.</div>':'<div class="hint">اسحب العنصر بالماوس، أو استخدم الأشرطة.</div>'}
+   ${rng("tx","يمين/شمال",-900,900,draft.tx||0,"px")}${rng("ty","فوق/تحت",-900,900,draft.ty||0,"px")}${rng("s","الحجم",20,300,draft.s||100,"%")}
+   <button class="btn sm ghost" id="vPos">↺ رجّع مكانه وحجمه</button>`;
+  h+=hr+`<b>🎨 الشكل</b>
+   <div style="display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center">الكتابة <input type="color" data-c="color" style="width:44px;padding:2px" value="${hexOk(draft.color)?draft.color:(hexOk(pick.cur.color)?pick.cur.color:"#000000")}"></label><button class="btn sm ghost" data-cx="color">✕</button>
+   <label style="display:flex;gap:6px;align-items:center">الخلفية <input type="color" data-c="bg" style="width:44px;padding:2px" value="${hexOk(draft.bg)?draft.bg:(hexOk(pick.cur.bg)?pick.cur.bg:"#ffffff")}"></label><button class="btn sm ghost" data-cx="bg">✕</button></div>
+   ${rng("r","استدارة الحواف",0,100,draft.r??pick.cur.r,"px")}<button class="btn sm ghost" id="vRound" style="margin-bottom:8px">⭕ دايري بالكامل</button>
+   ${rng("o","الشفافية",5,100,draft.o??pick.cur.o,"%")}${rng("fs","حجم الخط",8,90,draft.fs??pick.cur.fs,"px")}
+   <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:6px"><input type="checkbox" id="vHide" style="width:auto" ${draft.hide?"checked":""}> 🙈 إخفاء العنصر من الموقع</label>
+   <div id="vSt" class="hint" style="margin-top:8px"></div>`;
+  if(nm)h+=hr+`<b>📐 القسم: ${nm}</b><div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm ghost" data-mv="-1">⬆️ فوق</button><button class="btn sm ghost" data-mv="1">⬇️ تحت</button><button class="btn sm bad" data-mv="h">إخفاء القسم</button></div>`}
+ const hid=(u.hide||[]).filter(x=>NAMES[x]);if(hid.length)h+=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)"><b>أقسام مخفية:</b> ${hid.map(x=>`<button class="btn sm ghost" data-show="${x}">إظهار ${NAMES[x]}</button>`).join(" ")}`;
+ const rl=(u.rules||[]).length+(u.imgs||[]).length+(u.styles||[]).length+hid.length;
+ h+=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)"><small>تعديلات محفوظة: ${rl}</small> ${rl?'<button class="btn sm bad" id="vReset">مسح كل التعديلات</button>':""}`;p.innerHTML=h;
+ const $=x=>p.querySelector(x);
+ const set=v=>save(u=>{const all=$("#vAll")&&$("#vAll").checked,sl=all?"":pick.path;const r=u.rules.find(x=>x.to===pick.text&&(x.sel||"")===sl);
+  if(r)r.to=v;else{const o={from:pick.text,to:v};if(sl)o.sel=sl;u.rules.push(o)}pick=null});
+ $("#vApply")&&($("#vApply").onclick=()=>set($("#vNew").value),$("#vDel").onclick=()=>confirm("حذف النص ده؟")&&set(""));
+ $("#vUndo")&&($("#vUndo").onclick=()=>save(u=>{u.rules=u.rules.filter(x=>x.to!==pick.text);pick=null}));
+ $("#vImgUndo")&&($("#vImgUndo").onclick=()=>save(u=>{u.imgs=u.imgs.filter(x=>x.from!==pick.img&&x.to!==pick.img);pick=null}));
+ const putImg=to=>save(u=>{const x=u.imgs.find(y=>y.from===pick.img||y.to===pick.img);x?x.to=to:u.imgs.push({from:pick.img,to});pick=null});
+ $("#vImgGo")&&($("#vImgGo").onclick=()=>{const v=$("#vImgUrl").value.trim();if(/^https?:\/\//.test(v))putImg(v);else toast("الصق رابط صحيح يبدأ بـ https","bad")});
+ $("#vImg")&&($("#vImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("⏳ جاري الرفع");try{const{b,mime}=await shrinkImg(f,1800);const r=await api("uploadImage",{name:f.name,mime,data:b});if(!r.ok)throw 0;putImg(r.url)}catch(x){toast("فشل الرفع","bad")}});
+ if(!pick)return;
+ p.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{const k=i.dataset.k;draft[k]=+i.value;const o=p.querySelector(`[data-o="${k}"]`);o&&(o.textContent=i.value+(k==="s"||k==="o"?"%":"px"));live();commit()});
+ p.querySelectorAll("input[data-c]").forEach(i=>i.oninput=()=>{draft[i.dataset.c]=i.value;live();commit()});
+ p.querySelectorAll("[data-cx]").forEach(b=>b.onclick=()=>{delete draft[b.dataset.cx];live();commit();pane()});
+ $("#vHide").onchange=e=>{draft.hide=e.target.checked;live();commit()};
+ $("#vRound").onclick=()=>{draft.r=999;live();commit();pane()};
+ $("#vPos").onclick=()=>{["tx","ty","s"].forEach(k=>delete draft[k]);live();commit();pane()};
+ p.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>save(u=>{const d=b.dataset.mv;if(d==="h"){u.hide.push(pick.section);return}const i=u.order.indexOf(pick.section),j=i+ +d;if(j>=0&&j<u.order.length)[u.order[i],u.order[j]]=[u.order[j],u.order[i]]}));
+ p.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>save(u=>{u.hide=u.hide.filter(x=>x!==b.dataset.show)}));
+ $("#vReset")&&($("#vReset").onclick=()=>confirm("مسح كل تعديلات النصوص والصور والألوان والأماكن والأقسام؟")&&save(u=>{u.rules=[];u.imgs=[];u.styles=[];u.hide=[];u.order=[];pick=null}))};
+const build=()=>{built=true;const S=document.getElementById("site"),T=document.getElementById("themes");
+ sec.innerHTML=`<style>#visual .vbtn.on{background:var(--g);color:#fff;border-color:transparent}#visual .dev{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}#visual .dev .btn{padding:7px 12px}#visual #vpF{background:#fff;display:block}#visual .rg{margin:8px 0}#visual .rg label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700}#visual .rg input{padding:0;border:0;box-shadow:none;accent-color:#6C2BD9}@media(max-width:900px){#vSide{flex:1 1 100%!important}}</style>
+ <div class="bar"><div class="dev"><button class="btn vbtn on" data-dev="desk">🖥️ كمبيوتر</button><button class="btn ghost vbtn" data-dev="tab">📟 تابلت</button><button class="btn ghost vbtn" data-dev="phone">📱 تليفون</button></div>
+ <button class="btn vbtn on" id="vMode">✏️ وضع التعديل</button><button class="btn ghost" id="vR">🔄 تحديث</button><input id="vU" value="${escAttr(url())}" style="flex:1;min-width:180px;direction:ltr"><button class="btn ghost" id="vG">فتح</button></div>
+ <div id="vWarn" style="display:none;background:#FFF3CD;border:1px solid #F0D58A;color:#6b4e00;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:700;line-height:1.8">⚠️ الموقع المفتوح مش نسخة التعديل. ارفع <b>index.html</b> الجديد على الاستضافة (Vercel)، وبعد ما يخلص النشر دوس 🔄 تحديث. ولو لسه، اتأكد إن الرابط في الخانة فوق هو رابط موقعك الصح.</div>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div id="vpWrap" style="position:relative;flex:1 1 560px;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#EDEAF8"><iframe id="vpF" title="الموقع"></iframe></div>
+ <div class="card" id="vSide" style="flex:0 0 340px;max-width:100%;padding:12px;max-height:82vh;overflow:auto;margin:0"><div class="bar" style="gap:4px"><button class="btn sm vbtn on" data-vp="pEl">✏️ العنصر</button><button class="btn sm ghost vbtn" data-vp="pThm">🎭 الثيمات</button><button class="btn sm ghost vbtn" data-vp="pSite">⚙️ الموقع</button></div>
+ <div id="pEl" data-pn></div><div id="pThm" data-pn hidden></div><div id="pSite" data-pn hidden></div></div></div>`;
+ S&&sec.querySelector("#pSite").append(...S.childNodes);T&&sec.querySelector("#pThm").append(...T.childNodes);S&&S.remove();T&&T.remove();
+ F=sec.querySelector("#vpF");reload();
+ sec.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{sec.querySelectorAll("[data-pn]").forEach(x=>x.hidden=x.id!==b.dataset.vp);sec.querySelectorAll("[data-vp]").forEach(x=>{x.classList.toggle("on",x===b);x.classList.toggle("ghost",x!==b)})});
+ sec.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{mode=b.dataset.dev;sec.querySelectorAll("[data-dev]").forEach(x=>{x.classList.toggle("on",x===b);x.classList.toggle("ghost",x!==b)});fit()});
+ sec.querySelector("#vMode").onclick=e=>{editing=!editing;const b=e.currentTarget;b.classList.toggle("on",editing);b.classList.toggle("ghost",!editing);b.textContent=editing?"✏️ وضع التعديل":"👁️ وضع المعاينة";F.contentWindow.postMessage({glc:"mode",edit:editing},"*")};
+ sec.querySelector("#vR").onclick=reload;
+ sec.querySelector("#vG").onclick=()=>{localStorage.glcStoreUrl=sec.querySelector("#vU").value.trim();reload()};
+ F.addEventListener("load",()=>{window.__glcReady=0;const w=sec.querySelector("#vWarn");w&&(w.style.display="none");try{F.contentWindow.postMessage({glc:"mode",edit:editing},"*")}catch(e){}setTimeout(()=>{if(!window.__glcReady&&w)w.style.display="block"},3500)});
+ sec.querySelectorAll("#pThm .btn,#pSite .btn").forEach(b=>b.addEventListener("click",()=>/حفظ|تطبيق/.test(b.textContent)&&setTimeout(reload,2200)));fit()};
+addEventListener("message",e=>{if(!F||e.source!==F.contentWindow||!e.data)return;const d=e.data;
+ if(d.glc==="ready"){window.__glcReady=1;const w=sec.querySelector("#vWarn");w&&(w.style.display="none")}
+ if(d.glc==="pick"){pick=d;draft={...(d.st||{})};sec.querySelector("[data-vp=pEl]").click();pane()}
+ if(d.glc==="moved"&&pick&&pick.path===d.path){draft={...draft,...d.st};commit();pane()}});
+addEventListener("resize",()=>built&&fit());
+t.addEventListener("click",()=>{if(ROLE!=="owner")return toast("⛔ التعديل للمديرين فقط","bad");if(!built)build();pick=null;pane();try{renderSiteEditor()}catch(e){}try{glcThemeLoad()}catch(e){}fit();
+ document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==sec);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t))})})();
+</script>
+<script id="glc-perms">
+/* صلاحيات متقدمة: المدير = كل حاجة | الموظف = اللي المدير يحدده (والسيرفر بيتحقق كمان) */
+const PERM_LIST=[["orders","📦 الطلبات"],["printOrders","🖨️ طلبات الطباعة"],["products","🛍️ المنتجات"],["cats","🗂️ الفئات"],["stats","📊 الإحصائيات"]];
+const PERM_DEFAULT=["orders","printOrders","products","cats"];
+const OWNER_ONLY=["visual","admins","audit","site","themes"];
+window.MYPERMS=null;window.ADMINS_CACHE=[];
+(()=>{const _api=api;api=async function(a,d){const r=await _api(a,d);
+ if(r&&r.ok){if((a==="login"||a==="me")&&r.perms)window.MYPERMS=r.perms;if(a==="listAdmins")window.ADMINS_CACHE=r.admins||[]}return r};})();
+function glcAllowed(){if(ROLE==="owner")return null;return[...(Array.isArray(window.MYPERMS)?window.MYPERMS:PERM_DEFAULT),"account"]}
+function glcApplyPerms(){const al=glcAllowed();let first=null;
+ document.querySelectorAll("#tabs .btn").forEach(b=>{const k=b.dataset.tab;const show=!al||(al.includes(k)&&!OWNER_ONLY.includes(k));b.style.display=show?"":"none";if(show&&!first)first=b});
+ const cur=[...document.querySelectorAll('section[role="tabpanel"]')].find(s=>!s.hidden);
+ if(al&&cur&&!al.includes(cur.id)&&first)first.click()}
+(()=>{const oldRole=glcRole;glcRole=()=>{oldRole();glcApplyPerms()}})();
+function glcPermsUI(){if(!document.getElementById("admR")||document.getElementById("permBox"))return;
+ const box=document.createElement("div");box.id="permBox";box.className="f";box.style.display="none";
+ box.innerHTML=`<label>🔐 الموظف يقدر يفتح إيه؟</label><div class="g2">${PERM_LIST.map(([k,n])=>`<label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-perm="${k}" style="width:auto"> ${n}</label>`).join("")}</div><div class="hint">المدير بيشوف كل حاجة. التعديل والمشرفين والسجل للمديرين فقط ومش بتتمنح للموظفين.</div>`;
+ document.getElementById("admA").closest(".g2").after(box);
+ const sync=()=>box.style.display=document.getElementById("admR").value==="staff"?"block":"none";
+ document.getElementById("admR").addEventListener("change",sync);
+ box._sync=sync;box._fill=u=>{const a=(window.ADMINS_CACHE||[]).find(x=>String(x.user).toLowerCase()===String(u).toLowerCase());const L=a&&Array.isArray(a.perms)?a.perms:PERM_DEFAULT;box.querySelectorAll("[data-perm]").forEach(c=>c.checked=L.includes(c.dataset.perm))};
+ box._fill("");sync()}
+glcAdminSave=async function(){const g=id=>document.getElementById(id);
+ const d={target:g("admU").value.trim(),pass:g("admP").value,role:g("admR").value,active:g("admA").value,
+  perms:[...document.querySelectorAll("[data-perm]")].filter(c=>c.checked).map(c=>c.dataset.perm)};
+ const r=await api("saveAdmin",d);if(!r.ok)return toast("❌ "+r.error,"bad");
+ toast("✅ اتحفظ");g("admP").value="";glcAdmins()};
+document.addEventListener("click",e=>{
+ if(e.target.closest('[data-tab="admins"]'))glcPermsUI();
+ const ae=e.target.closest("[data-ae]");if(ae){glcPermsUI();setTimeout(()=>{const b=document.getElementById("permBox");if(b){b._fill(ae.dataset.ae.split("|")[0]);b._sync()}},0)}});
+</script>
+
 </body>
 </html>
