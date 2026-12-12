@@ -452,6 +452,8 @@ dialog .btn-row .btn{flex:1}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
+const emoOnly = e => /^(https?:|data:)/i.test(e||"") ? "📦" : (e||"📦");
+
 /* ==================== API ==================== */
 const API = "https://script.google.com/macros/s/AKfycbyFmUoHH2Jqk2sRk9t07RYHVMdqr9HHT52P7YHjHnuKIOErdpOpeUoVQfznrOiogKa3/exec";
 
@@ -713,7 +715,7 @@ function renderPrintOrders(){
       <td>${esc(o.name||"")}</td>
       <td class="num-cell">${esc(o.phone||"")}</td>
       <td>${o.fileUrl?`<a href="${esc(o.fileUrl)}" target="_blank" style="color:var(--v);font-weight:700">📄 ${esc((o.fileName||"").substring(0,20))}</a>`:esc(o.fileName||"—")}</td>
-      <td style="font-size:12px">${o.color==="color"?"🌈 ملوّن":"⚫ أبيض"} • ${esc(o.size||"A4")} • ${o.sides==="double"?"وشين":"وش"} • ×${o.copies||1}${o.notes?`<br><b>${esc(o.notes)}</b>`:""}</td>
+      <td style="font-size:12px">${o.color==="color"?"🌈 ملوّن":"⚫ أبيض"} • ${esc(o.size||"A4")} • ${o.sides==="double"?"وشين":"وش"} • ×${o.copies||1}${o.type&&!/\//.test(o.type)?`<br>🛠 ${esc(o.type)}`:""}${o.notes?`<br><b>${esc(o.notes)}</b>`:""}</td>
       <td>
         <select data-p-status="${esc(o.id)}" style="min-width:120px;font-size:12px;padding:5px">
           ${Object.keys(ST).map(k => `<option value="${k}" ${o.status===k?"selected":""}>${ST[k]}</option>`).join("")}
@@ -741,7 +743,7 @@ function renderProducts(){
     return;
   }
   const catLabel = key => (CATS.find(c=>c.key===key)?.label) || key;
-  const catEmoji = key => (CATS.find(c=>c.key===key)?.emoji) || "📦";
+  const catEmoji = key => emoOnly((CATS.find(c=>c.key===key)?.emoji) || "📦");
 
   body.innerHTML = list.map(p => `
     <tr>
@@ -761,7 +763,7 @@ function renderProducts(){
 }
 
 function fillCatSelects(){
-  const opts = CATS.map(c => `<option value="${esc(c.key)}">${esc(c.emoji||"📦")} ${esc(c.label)}</option>`).join("");
+  const opts = CATS.map(c => `<option value="${esc(c.key)}">${esc(emoOnly(c.emoji))} ${esc(c.label)}</option>`).join("");
   const pCat = $("#pCat");
   const cur = pCat.value;
   pCat.innerHTML = `<option value="all">كل الفئات</option>` + opts;
@@ -836,7 +838,8 @@ function renderCats(){
     <div class="nav-row" data-cat-idx="${i}">
       <input data-cat-key value="${escAttr(c.key)}" placeholder="key" style="max-width:180px">
       <input data-cat-name value="${escAttr(c.label)}" placeholder="الاسم">
-      <input data-cat-emo value="${escAttr(c.emoji||"📦")}" placeholder="📦" style="max-width:80px">
+      ${/^https?:/.test(c.emoji||"")?`<img src="${escAttr(c.emoji)}" width="40" height="40" style="object-fit:cover;border-radius:8px">`:""}
+      <input data-cat-emo value="${escAttr(c.emoji||"📦")}" placeholder="📦 أو رابط صورة" style="max-width:110px">
       <button type="button" class="btn bad" data-cat-del>✕</button>
     </div>`).join("");
 }
@@ -1302,7 +1305,7 @@ function shrinkImg(file, max){
       c.width = Math.round(im.width*k); c.height = Math.round(im.height*k);
       c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(u);
-      res({b:c.toDataURL("image/png").split(",")[1], mime:"image/png"});
+      const png=file.type==="image/png";res({b:c.toDataURL(png?"image/png":"image/jpeg",0.93).split(",")[1], mime:png?"image/png":"image/jpeg"});
     };
     im.onerror = rej; im.src = u;
   });
@@ -1310,7 +1313,7 @@ function shrinkImg(file, max){
 async function uploadInto(inp, file){
   toast("⏳ جاري رفع الصورة...");
   try{
-    const {b, mime} = await shrinkImg(file, inp.dataset.site === 'theme.heroImg' ? 900 : 256);
+    const {b, mime} = await shrinkImg(file, inp.matches('[data-cat-emo],[data-site="theme.heroImg"]') ? 1800 : inp.dataset.site === 'theme.logoUrl' ? 600 : 256);
     const r = await api("uploadImage", {name:file.name, mime, data:b});
     if(!r.ok) throw new Error(r.error || "فشل الرفع");
     inp.value = r.url;
@@ -1481,6 +1484,13 @@ let loaded=false;const open0=openProductDialog;
 openProductDialog=async c=>{open0(c);code=c||'';list=[];loaded=false;draw();try{const r=await api('getImages',{});if(r.ok){list=(code&&r.images[code])||[];loaded=true;draw()}}catch(e){}};
 document.addEventListener('submit',e=>{if(e.target.contains(box)&&loaded){const c=document.getElementById('f_code').value.trim();if(c)api('saveImages',{code:c,images:list}).then(r=>r.ok||toast('الصور الإضافية متحفظتش','bad'))}},true);
 })();
+</script>
+<script>
+document.addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];if(!e.target.matches("[data-cat-img]")||!f)return;
+ const row=e.target.closest("[data-cat-idx]"),inp=row.querySelector("[data-cat-emo]");
+ try{const r=await api("uploadImage",{name:f.name,mime:f.type,data:await fileToBase64(f)});
+  if(!r.ok)throw 0;inp.value=r.url;let im=row.querySelector("img");if(!im){im=new Image();im.width=im.height=40;im.style.cssText="object-fit:cover;border-radius:8px";row.prepend(im)}im.src=r.url;toast("اترفعت — دوس حفظ الفئات","ok")}
+ catch(x){toast("فشل رفع الصورة","bad")}});
 </script>
 </body>
 </html>
