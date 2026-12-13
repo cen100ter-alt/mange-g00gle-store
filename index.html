@@ -714,7 +714,7 @@ function renderPrintOrders(){
       <td><b>${esc(o.id||"")}</b></td>
       <td>${esc(o.name||"")}</td>
       <td class="num-cell">${esc(o.phone||"")}</td>
-      <td>${o.fileUrl?`<a href="${esc(o.fileUrl)}" target="_blank" style="color:var(--v);font-weight:700">📄 ${esc((o.fileName||"").substring(0,20))}</a>`:esc(o.fileName||"—")}</td>
+      <td>${glcFilesCell(o)}</td>
       <td style="font-size:12px">${o.color==="color"?"🌈 ملوّن":"⚫ أبيض"} • ${esc(o.size||"A4")} • ${o.sides==="double"?"وشين":"وش"} • ×${o.copies||1}${o.type&&!/\//.test(o.type)?`<br>🛠 ${esc(o.type)}`:""}${o.notes?`<br><b>${esc(o.notes)}</b>`:""}</td>
       <td>
         <select data-p-status="${esc(o.id)}" style="min-width:120px;font-size:12px;padding:5px">
@@ -1699,6 +1699,16 @@ const _g=glcAdmins;glcAdmins=async function(){await _g.apply(this,arguments);pos
 document.addEventListener("click",e=>{if(e.target.closest('[data-tab="admins"]'))setTimeout(post,300)})})();
 /* بعد الريفريش: هات الدور والصلاحيات من السيرفر تاني */
 if(TOKEN)api("me").then(r=>{if(r.ok){CURRENT_USER=r.user;ROLE=r.role;glcRole()}}).catch(()=>{});
+</script>
+<script id="glc-files">
+const dlUrl=u=>{const m=String(u||"").match(/[-\w]{25,}/);return m?"https://drive.google.com/uc?export=download&id="+m[0]:u};
+function glcFilesCell(o){let f=[];try{f=JSON.parse(o.files||"[]")}catch(e){}
+ if(!f.length)return o.fileUrl?`<a href="${esc(o.fileUrl)}" target="_blank" style="color:var(--v);font-weight:700">📄 ${esc((o.fileName||"").substring(0,20))}</a>`:esc(o.fileName||"—");
+ return `<b>📎 ${f.length} ملفات</b><br><button type="button" class="btn sm btn-primary" data-zip="${esc(o.id)}">📦 تحميل الكل</button><div style="font-size:12px;margin-top:4px">${f.map(x=>`<a href="${esc(dlUrl(x.url))}" target="_blank" style="display:block;color:var(--v)">⬇️ ${esc(String(x.name).substring(0,26))}</a>`).join("")}</div>`}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-zip]");if(!b)return;const id=b.dataset.zip,t=b.textContent;b.disabled=true;b.textContent="⏳ جاري التجهيز...";
+ try{const r=await api("zipPrintOrder",{id});if(r.ok&&r.url){location.href=r.url}
+  else if(r.urls&&r.urls.length){toast("الملفات كبيرة — هنزّلها واحد ورا التاني (اسمح بالتحميلات المتعددة)");r.urls.forEach((u,i)=>setTimeout(()=>{const a=document.createElement("a");a.href=u;a.download="";document.body.append(a);a.click();a.remove()},i*900))}
+  else toast("❌ "+(r.error||"فشل"),"bad")}catch(x){toast("❌ "+x.message,"bad")}finally{b.disabled=false;b.textContent=t}});
 </script>
 </body>
 </html>
