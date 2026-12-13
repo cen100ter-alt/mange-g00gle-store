@@ -281,6 +281,8 @@ dialog .btn-row .btn{flex:1}
         <div class="f"><label>حرف/إيموجي اللوجو</label><input data-site="theme.logo" maxlength="4" placeholder="G"></div>
         <div class="f"><label>رابط صورة اللوجو (اختياري — يستبدل الحرف)</label><input data-site="theme.logoUrl" placeholder="https://..."></div>
         <div class="f"><label>صورة المربع الكبير في الواجهة الرئيسية (بدل 📚)</label><input data-site="theme.heroImg" placeholder="ارفع صورة أو ألصق رابط"></div>
+        <div class="f"><label>🔎 أيقونة زرار تتبّع الطلب (إيموجي أو صورة)</label><input data-site="trackBtn.icon" placeholder="🔎"></div>
+        <div class="f"><label>اسم زرار تتبّع الطلب</label><input data-site="trackBtn.label" placeholder="تتبّع طلبي"></div>
         <div class="f"><label><input type="checkbox" data-site="theme.heroImgFill" style="width:auto"> املأ المربع كله بالصورة (بدل ما تظهر في النص)</label></div>
         <div class="f"><label>اللون الأساسي</label><input type="color" data-site="theme.primary" value="#6C2BD9"></div>
         <div class="f"><label>اللون الثانوي</label><input type="color" data-site="theme.accent" value="#00D4E0"></div>
@@ -1322,7 +1324,7 @@ async function uploadInto(inp, file){
   }catch(e){ toast("❌ " + e.message, "bad"); }
 }
 function addUploadBtns(){
-  document.querySelectorAll("[data-social-icon],[data-cat-emo],[data-svc-icon],[data-site='theme.logoUrl'],[data-site='theme.heroImg']").forEach(inp => {
+  document.querySelectorAll("[data-social-icon],[data-cat-emo],[data-svc-icon],[data-site='theme.logoUrl'],[data-site='theme.heroImg'],[data-site='trackBtn.icon']").forEach(inp => {
     if(inp.nextElementSibling && inp.nextElementSibling.classList.contains("up-btn")) return;
     const l = document.createElement("label");
     l.className = "btn ghost up-btn"; l.title = "ارفع صورة";
