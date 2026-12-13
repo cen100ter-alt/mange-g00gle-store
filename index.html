@@ -663,7 +663,7 @@ function renderOrders(){
       <td>
         <div class="act">
           <button class="btn sm ghost" data-o-view="${esc(o.id)}">👁️</button>
-          <button type="button" class="btn sm" style="background:#25D366" data-wa="order:${esc(o.id)}" title="رسالة واتساب">💬</button><button type="button" class="btn sm ghost" data-print="order:${esc(o.id)}" title="طباعة إيصال">🖨️</button>${window.glcMoveSel?glcMoveSel(o.id,"order",o.branch):""}
+          <button type="button" class="btn sm" style="background:#25D366" data-wa="order:${esc(o.id)}" title="رسالة واتساب">💬</button><button type="button" class="btn sm ghost" data-wa-edit="order:${esc(o.id)}" title="اختار رسالة تانية أو عدّلها">📝</button><button type="button" class="btn sm ghost" data-print="order:${esc(o.id)}" title="طباعة إيصال">🖨️</button>${window.glcMoveSel?glcMoveSel(o.id,"order",o.branch):""}
         </div>
       </td>
     </tr>`;
@@ -736,7 +736,7 @@ function renderPrintOrders(){
         </select>
       </td>
       <td style="white-space:nowrap;font-size:12px">${date}</td>
-      <td><button type="button" class="btn sm" style="background:#25D366" data-wa="print:${esc(o.id)}">💬</button> <button type="button" class="btn sm ghost" data-print="print:${esc(o.id)}" title="طباعة إيصال">🖨️</button> ${window.glcMoveSel?glcMoveSel(o.id,"print",o.branch):""}</td>
+      <td><button type="button" class="btn sm" style="background:#25D366" data-wa="print:${esc(o.id)}">💬</button><button type="button" class="btn sm ghost" data-wa-edit="print:${esc(o.id)}" title="اختار رسالة تانية أو عدّلها">📝</button> <button type="button" class="btn sm ghost" data-print="print:${esc(o.id)}" title="طباعة إيصال">🖨️</button> ${window.glcMoveSel?glcMoveSel(o.id,"print",o.branch):""}</td>
     </tr>`;
   }).join("");
 }
@@ -2301,7 +2301,7 @@ document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#sv
  <details style="margin-top:8px;font-size:13px"><summary style="cursor:pointer;font-weight:700">⚙️ تغيير الرسالة الجاهزة دي لكل الطلبات</summary>
   <p style="margin:6px 0;color:#7a728f">اكتب مكان البيانات: {الاسم} {رقم_الطلب} {المنتجات} {الإجمالي} {الفرع} {العنوان}</p>
   <textarea id="waTpl" rows="6"></textarea><button type="button" class="btn sm ghost" id="waSaveTpl">💾 حفظ كرسالة جاهزة (للمدير)</button></details>
- <div class="btn-row"><a class="btn" id="waGo" target="_blank" rel="noopener" style="background:#25D366;text-decoration:none">فتح واتساب</a><button type="button" class="btn ghost" id="waClose">إغلاق</button></div>
+ <div class="btn-row"><a class="btn" id="waGo" target="glcWa" style="background:#25D366;text-decoration:none">فتح واتساب</a><button type="button" class="btn ghost" id="waClose">إغلاق</button></div>
 </dialog>
 <script id="glc-extra">
 (()=>{
@@ -2324,12 +2324,16 @@ const fill=(t,o)=>{const v={"الاسم":o.name,"رقم_الطلب":o.id,"الم
  /* السطر اللي بياناته كلها فاضية بيتشال */
  return t.split("\n").filter(l=>{const m=l.match(/\{[^}]+\}/g);return !m||m.some(x=>String(v[x.slice(1,-1)]??"")!=="")}).join("\n").replace(/\{([^}]+)\}/g,(a,k)=>k in v?String(v[k]??""):a)};
 let cur=null;
-const link=()=>{$1("#waGo").href="https://wa.me/"+phone(cur.phone)+"?text="+encodeURIComponent($1("#waText").value)};
+const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const waUrl=(p,t)=>(mobile?"https://wa.me/"+phone(p)+"?text=":"https://web.whatsapp.com/send?phone="+phone(p)+"&text=")+encodeURIComponent(t);
+const kindFor=o=>{const k=o.status in TPL?o.status:"new";return k==="ready"&&o.delivery==="delivery"?"ready_delivery":k};
+const direct=(type,id)=>{const o=find(type,id);if(!o)return;if(!phone(o.phone))return toast("الطلب ده مفيهوش رقم تليفون","bad");
+ window.open(waUrl(o.phone,fill(tplOf(kindFor(o)),o)),"glcWa")};
+const link=()=>{$1("#waGo").href=waUrl(cur.phone,$1("#waText").value)};
 const pickKind=()=>{const k=$1("#waKind").value;$1("#waTpl").value=tplOf(k);$1("#waText").value=fill(tplOf(k),cur);link()};
 const openWa=(type,id)=>{cur=find(type,id);if(!cur)return;if(!phone(cur.phone))return toast("الطلب ده مفيهوش رقم تليفون","bad");
  $1("#waKind").innerHTML=Object.keys(TPL).map(k=>`<option value="${k}">${TPL[k][0]}</option>`).join("");
- let k=cur.status in TPL?cur.status:"new";if(k==="ready"&&cur.delivery==="delivery")k="ready_delivery";
- $1("#waKind").value=k;pickKind();$1("#waDlg").showModal()};
+ $1("#waKind").value=kindFor(cur);pickKind();$1("#waDlg").showModal()};
 $1("#waKind").onchange=pickKind;$1("#waText").oninput=link;$1("#waClose").onclick=()=>$1("#waDlg").close();
 $1("#waGo").onclick=()=>setTimeout(()=>$1("#waDlg").close(),100);
 $1("#waTpl").oninput=()=>{$1("#waText").value=fill($1("#waTpl").value,cur);link()};
@@ -2348,8 +2352,9 @@ const receipt=(type,id)=>{const o=find(type,id);if(!o)return;
  <div class="i">${esc(items||"—")}</div><div class="t">${o.total?"الإجمالي: "+esc(o.total)+" ج":o.estPrice?"السعر التقديري: "+esc(o.estPrice)+" ج":""}</div><p style="text-align:center">شكرًا لتعاملكم معنا</p></html>`;
  $1("#rcFrame")?.remove();const f=document.createElement("iframe");f.id="rcFrame";f.style.cssText="position:fixed;width:0;height:0;border:0;bottom:0";
  f.onload=()=>{f.contentWindow.focus();f.contentWindow.print()};f.srcdoc=html;document.body.append(f)};
-document.addEventListener("click",e=>{const w=e.target.closest("[data-wa]"),p=e.target.closest("[data-print]");
- if(w)openWa(...w.dataset.wa.split(/:(.*)/s).slice(0,2));if(p)receipt(...p.dataset.print.split(/:(.*)/s).slice(0,2))});
+document.addEventListener("click",e=>{const w=e.target.closest("[data-wa]"),p=e.target.closest("[data-print]"),ed=e.target.closest("[data-wa-edit]");
+ if(ed)openWa(...ed.dataset.waEdit.split(/:(.*)/s).slice(0,2));
+ if(w)direct(...w.dataset.wa.split(/:(.*)/s).slice(0,2));if(p)receipt(...p.dataset.print.split(/:(.*)/s).slice(0,2))});
 
 /* ===================== تعديل جماعي للمنتجات ===================== */
 const picked=new Set();let running=false;
