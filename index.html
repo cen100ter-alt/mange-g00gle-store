@@ -633,10 +633,10 @@ function renderOrders(){
   body.innerHTML = list.map(o => {
     const date = o.createdAt ? new Date(o.createdAt).toLocaleDateString("ar-EG", { year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" }) : "—";
     const deliveryInfo = o.delivery === "delivery"
-      ? (o.address || "—")
+      ? ("🚚 " + (o.address || "—") + (o.branch ? "  —  🏪 " + o.branch : ""))
       : ("🏪 " + (o.branch || "—"));
     return `<tr>
-      <td><b>${esc(o.id||"")}</b></td>
+      <td><b>${esc(o.id||"")}</b>${window.glcKindBadge?glcKindBadge(o.id):""}</td>
       <td>${esc(o.name||"")}</td>
       <td class="num-cell">${esc(o.phone||"")}</td>
       <td>${esc(deliveryInfo)}</td>
@@ -650,7 +650,7 @@ function renderOrders(){
       <td>
         <div class="act">
           <button class="btn sm ghost" data-o-view="${esc(o.id)}">👁️</button>
-          <a class="btn sm" style="background:#25D366;color:#fff" target="_blank" href="https://wa.me/${esc(String(o.phone||"").replace(/\D/g,""))}?text=${encodeURIComponent("مرحباً " + (o.name||"") + "، بخصوص طلبك رقم " + (o.id||""))}">💬</a>
+          <a class="btn sm" style="background:#25D366;color:#fff" target="_blank" href="https://wa.me/${esc(String(o.phone||"").replace(/\D/g,""))}?text=${encodeURIComponent("مرحباً " + (o.name||"") + "، بخصوص طلبك رقم " + (o.id||""))}">💬</a>${window.glcMoveSel?glcMoveSel(o.id,"order",o.branch):""}
         </div>
       </td>
     </tr>`;
@@ -711,18 +711,18 @@ function renderPrintOrders(){
   body.innerHTML = list.map(o => {
     const date = o.createdAt ? new Date(o.createdAt).toLocaleDateString("ar-EG", { month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" }) : "—";
     return `<tr>
-      <td><b>${esc(o.id||"")}</b></td>
+      <td><b>${esc(o.id||"")}</b>${window.glcKindBadge?glcKindBadge(o.id):""}</td>
       <td>${esc(o.name||"")}</td>
       <td class="num-cell">${esc(o.phone||"")}</td>
       <td>${glcFilesCell(o)}</td>
-      <td style="font-size:12px">${o.color==="color"?"🌈 ملوّن":"⚫ أبيض"} • ${esc(o.size||"A4")} • ${o.sides==="double"?"وشين":"وش"} • ×${o.copies||1}${o.type&&!/\//.test(o.type)?`<br>🛠 ${esc(o.type)}`:""}${o.notes?`<br><b>${esc(o.notes)}</b>`:""}</td>
+      <td style="font-size:12px">${o.color==="color"?"🌈 ملوّن":"⚫ أبيض"} • ${esc(o.size||"A4")} • ${o.sides==="double"?"وشين":"وش"} • ×${o.copies||1}${o.type&&!/\//.test(o.type)?`<br>🛠 ${esc(o.type)}`:""}${o.notes?`<br><b>${esc(o.notes)}</b>`:""}${window.glcPrintWhere?glcPrintWhere(o):""}</td>
       <td>
         <select data-p-status="${esc(o.id)}" style="min-width:120px;font-size:12px;padding:5px">
           ${Object.keys(ST).map(k => `<option value="${k}" ${o.status===k?"selected":""}>${ST[k]}</option>`).join("")}
         </select>
       </td>
       <td style="white-space:nowrap;font-size:12px">${date}</td>
-      <td><a class="btn sm" style="background:#25D366;color:#fff" target="_blank" href="https://wa.me/${String(o.phone||"").replace(/\D/g,"").replace(/^0(?=1)/,"20")}?text=${encodeURIComponent("أهلاً "+(o.name||"")+"، طلب الطباعة "+o.id+" جاهز")}">💬 جاهز</a></td>
+      <td><a class="btn sm" style="background:#25D366;color:#fff" target="_blank" href="https://wa.me/${String(o.phone||"").replace(/\D/g,"").replace(/^0(?=1)/,"20")}?text=${encodeURIComponent("أهلاً "+(o.name||"")+"، طلب الطباعة "+o.id+" جاهز")}">💬 جاهز</a>${window.glcMoveSel?glcMoveSel(o.id,"print",o.branch):""}</td>
     </tr>`;
   }).join("");
 }
@@ -1505,9 +1505,7 @@ const csv=async(n,rows)=>{if(!rows||!rows.length)return toast("مفيش بيان
  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,"البيانات");
  XLSX.writeFile(wb,n+"-"+new Date().toISOString().slice(0,10)+".xlsx")};
 [["#orders",()=>ORDERS,"orders"],["#printOrders",()=>PRINT_ORDERS,"print-orders"],["#products",()=>PRODUCTS,"products"]].forEach(([s,g,n])=>{const bar=document.querySelector(s+" .bar");if(!bar)return;const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="⬇️ تصدير Excel";b.onclick=()=>{try{csv(n,g())}catch(e){toast("البيانات لسه بتتحمّل","bad")}};bar.append(b)});
-let last=null;const beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.25)}catch(e){}};
-setInterval(async()=>{try{const [o,p]=await Promise.all([api("getOrders",{}),api("getPrintOrders",{})]);if(!o.ok||!p.ok)return;const n=o.orders.length+p.orders.length;
- if(last!==null&&n>last){beep();toast("🔔 طلب جديد وصل","ok")}last=n}catch(e){}},60000);
+/* التنبيهات بقت في سكريبت glc-ops (فحص خفيف + صوت + عدّاد) */
 })();
 </script>
 <script>
@@ -1527,47 +1525,63 @@ t.addEventListener("click",()=>{try{draw()}catch(e){s.innerHTML="<p>افتح ت�
 </script>
 <script id="glc-visual-tab">
 (()=>{const tabs=document.getElementById("tabs");if(!tabs)return;
-/* تبويب واحد "تعديل" بدل تبويبات الموقع والثيمات */
+/* حفظ رقم نسخة الإعدادات (_v) عشان نكتشف تعارض مديرين */
+const _a=api;api=async function(a,d){const r=await _a(a,d);if(a==="saveSettings"&&r&&r.ok&&r.v&&d&&d.settings)d.settings._v=r.v;return r};
 tabs.querySelectorAll('[data-tab="site"],[data-tab="themes"],[data-tab="uiedit"],[data-tab="visual"]').forEach(b=>b.remove());
 const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="visual";t.setAttribute("role","tab");t.textContent="✏️ تعديل";tabs.prepend(t);
 const sec=document.createElement("section");sec.id="visual";sec.setAttribute("role","tabpanel");sec.hidden=true;document.getElementById("account").after(sec);
 const NAMES={categories:"الفئات",shop:"المتجر",services:"الخدمات",printing:"الطباعة",branches:"الفروع",about:"من نحن"};
 const SIZES={desk:[1280,760],tab:[820,1000],phone:[390,760]};
+const BP={desk:"",tab:"tab",phone:"phone"},DEVN={desk:"الكمبيوتر",tab:"التابلت والأصغر",phone:"التليفون"};
 let mode="desk",pick=null,draft=null,F,built=false,editing=true,timer=null;
+const hist=[],redo=[];
+const bp=()=>BP[mode];
 const url=()=>(localStorage.glcStoreUrl||"https://g00gle-library-store.vercel.app").replace(/\/$/,"");
 const clone=()=>JSON.parse(JSON.stringify(SETTINGS||{}));
 const U=()=>(SETTINGS||{}).ui||{};
 const reload=()=>{F.src=url()+"/?glcEdit=1&t="+Date.now()};
 const status=m=>{const s=sec.querySelector("#vSt");if(s)s.textContent=m};
-/* حفظ متسلسل عشان الحفظات ماتتخانقش */
+const post=m=>{try{F.contentWindow.postMessage(m,"*")}catch(e){}};
+/* حفظ متسلسل + سجل تراجع + اكتشاف تعارض */
 let q=Promise.resolve();
+const conflict=async()=>{toast("⚠️ الإعدادات اتغيّرت من مدير تاني — حمّلت لك آخر نسخة، كرّر تعديلك","bad");try{const g=await api("getSettings");if(g.ok)SETTINGS=g.settings||{}}catch(e){}pick=null;reload();pane()};
 const save=(fn,o={})=>q=q.then(async()=>{const s=clone();const u=s.ui=s.ui||{};u.rules=u.rules||[];u.hide=u.hide||[];u.imgs=u.imgs||[];u.styles=u.styles||[];
- u.order=[...(u.order||[]),...Object.keys(NAMES)].filter((x,i,A)=>NAMES[x]&&A.indexOf(x)===i);fn(u);
- try{const r=await api("saveSettings",{settings:s});if(r.ok){SETTINGS=s;if(o.quiet)status("✅ اتحفظ");else{toast("✅ اتحفظ");reload();pane()}}else{status("");toast("❌ "+(r.error||"محتاج صلاحية مدير"),"bad")}}catch(e){toast("❌ "+e.message,"bad")}});
+ u.order=[...(u.order||[]),...Object.keys(NAMES)].filter((x,i,A)=>NAMES[x]&&A.indexOf(x)===i);const before=JSON.stringify(u);fn(u);
+ try{const r=await api("saveSettings",{settings:s,baseV:SETTINGS._v});
+  if(r.ok){hist.push(before);if(hist.length>50)hist.shift();redo.length=0;SETTINGS=s;if(o.quiet)status("✅ اتحفظ");else{toast("✅ اتحفظ");reload();pane()}}
+  else if(r.conflict)conflict();else{status("");toast("❌ "+(r.error||"محتاج صلاحية مدير"),"bad")}}catch(e){toast("❌ "+e.message,"bad")}});
+const jump=ui=>q=q.then(async()=>{const s=clone();s.ui=ui;try{const r=await api("saveSettings",{settings:s,baseV:SETTINGS._v});
+ if(r.ok){SETTINGS=s;pick=null;reload();pane();toast("✅ تمّ")}else if(r.conflict)conflict();else toast("❌ "+(r.error||""),"bad")}catch(e){toast("❌ "+e.message,"bad")}});
+const undo=()=>{clearTimeout(timer);if(!hist.length)return toast("مفيش حاجة للتراجع عنها","bad");redo.push(JSON.stringify(U()));jump(JSON.parse(hist.pop()))};
+const redoF=()=>{clearTimeout(timer);if(!redo.length)return toast("مفيش حاجة للإعادة","bad");hist.push(JSON.stringify(U()));jump(JSON.parse(redo.pop()))};
 const fit=()=>{const w=sec.querySelector("#vpWrap");if(!w||!F)return;const [W,H]=SIZES[mode];
  const k=Math.min(1,(w.clientWidth-(mode==="desk"?0:24))/W);
  const frame=mode==="desk"?"border:0":"border:8px solid #222;border-radius:"+(mode==="phone"?"28px":"20px");
  F.style.cssText=`width:${W}px;height:${Math.round(H/k)}px;${frame};transform:scale(${k});transform-origin:top center;position:absolute;left:50%;top:0;margin-left:${-W/2}px;background:#fff`;
  w.style.height=Math.round(H+(mode==="desk"?0:20))+"px"};
 const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||"");
-/* حفظ تلقائي لشكل ومكان العنصر */
+/* حفظ تلقائي لشكل ومكان العنصر (لكل جهاز) */
 const KEYS=["tx","ty","s","r","o","fs","color","bg","hide"];
-const live=()=>{F&&F.contentWindow&&F.contentWindow.postMessage({glc:"style",path:pick.path,st:clean()},"*")};
-const clean=()=>{const o={};KEYS.forEach(k=>{if(draft[k]!==undefined&&draft[k]!==""&&draft[k]!==false)o[k]=draft[k]});return Object.keys(o).length?o:null};
-const commit=()=>{clearTimeout(timer);status("⏳ بيحفظ...");const path=pick.path,st=clean();timer=setTimeout(()=>save(u=>{u.styles=u.styles.filter(x=>x.sel!==path);if(st)u.styles.push({sel:path,...st})},{quiet:true}),700)};
+const clean=()=>{const inh=(pick&&pick.inh)||{},o={};KEYS.forEach(k=>{const v=draft[k];if(v===undefined||v===""||v===false)return;if(bp()&&inh[k]!==undefined&&inh[k]===v)return;o[k]=v});
+ if("tx" in o||"ty" in o){o.tx=draft.tx||0;o.ty=draft.ty||0}return Object.keys(o).length?o:null};
+const live=()=>post({glc:"style",path:pick.path,bp:bp(),st:clean()});
+const commit=()=>{clearTimeout(timer);status("⏳ بيحفظ...");const path=pick.path,b=bp(),st=clean();
+ timer=setTimeout(()=>save(u=>{u.styles=u.styles.filter(x=>!(x.sel===path&&(x.bp||"")===b));if(st)u.styles.push({sel:path,...(b?{bp:b}:{}),...st})},{quiet:true}),700)};
 const rng=(k,label,min,max,val,unit,step=1)=>`<div class="rg"><label>${label} <b data-o="${k}">${val}${unit}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+const hr=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)">`;
 const pane=()=>{const p=sec.querySelector("#pEl");if(!p)return;const u=U();let h="";
- if(!pick)h=`<div style="text-align:center;padding:18px 6px;color:#7a728f">👆 اضغط على أي <b>نص</b> أو <b>صورة</b> أو <b>إيموجي</b> أو <b>زرار</b> عشان تعدّله.<br>✋ واسحبه بالماوس عشان تحرّكه في أي مكان.</div>`;
- else{const nm=NAMES[pick.section],hr=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)">`;
-  if(pick.img!==undefined)h=`<b>🖼️ صورة</b><br><img src="${escAttr(pick.img)}" style="max-width:100%;max-height:110px;margin:6px 0;border-radius:8px"><br><label class="btn sm" style="cursor:pointer">📤 ارفع صورة بدلها<input type="file" accept="image/*" id="vImg" hidden></label>
-   <div style="display:flex;gap:6px;margin-top:8px"><input id="vImgUrl" placeholder="أو الصق رابط صورة"><button class="btn sm" id="vImgGo">تطبيق</button></div>${(u.emo||[]).some(r=>r.to===pick.img)?' <button class="btn sm ghost" id="vEmoUndo" style="margin-top:8px">↩️ رجّع الإيموجي</button>':""}${(u.imgs||[]).some(r=>r.from===pick.img||r.to===pick.img)?' <button class="btn sm ghost" id="vImgUndo" style="margin-top:8px">↩️ الصورة الأصلية</button>':""}`;
-  else if(pick.noText)h=`<small style="color:#7a728f">العنصر ده مفيهوش نص مباشر — عدّل شكله ومكانه من تحت، أو اضغط على النص نفسه.</small>`;
+ if(!pick)h=`<div style="text-align:center;padding:18px 6px;color:#7a728f">👆 اضغط على أي <b>نص</b> أو <b>صورة</b> أو <b>إيموجي</b> أو <b>زرار</b> عشان تعدّله.<br>✋ واسحبه بالماوس عشان تحرّكه، أو استخدم الأسهم للتحريك الدقيق.<br>⌨️ Ctrl+Z للتراجع.</div>`;
+ else{const nm=NAMES[pick.section],hasP=pick.product&&(typeof PRODUCTS!=="undefined"?PRODUCTS:[]).some(x=>String(x.code)===String(pick.product));
+  h=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><button class="btn sm ghost" id="vParent">⬆️ العنصر الأب</button>${hasP?`<button class="btn sm" id="vProd">🛍️ تعديل المنتج ${esc(pick.product)}</button>`:""}</div>`;
+  if(pick.img!==undefined)h+=`<b>🖼️ صورة</b><br><img src="${escAttr(pick.img)}" style="max-width:100%;max-height:110px;margin:6px 0;border-radius:8px"><br><label class="btn sm" style="cursor:pointer">📤 ارفع صورة بدلها<input type="file" accept="image/*" id="vImg" hidden></label>
+   <div style="display:flex;gap:6px;margin-top:8px"><input id="vImgUrl" placeholder="أو الصق رابط صورة"><button class="btn sm" id="vImgGo">تطبيق</button></div>${(u.imgs||[]).some(r=>r.from===pick.img||r.to===pick.img)?' <button class="btn sm ghost" id="vImgUndo" style="margin-top:8px">↩️ الصورة الأصلية</button>':""}`;
+  else if(pick.noText)h+=`<small style="color:#7a728f">العنصر ده مفيهوش نص مباشر — عدّل شكله ومكانه من تحت، أو اضغط على النص نفسه.</small>`;
   else{const sc=(u.rules||[]).some(r=>r.to===pick.text);
-   h=`<b>✏️ النص / الإيموجي</b><textarea id="vNew" rows="2" style="margin:8px 0">${esc(pick.text)}</textarea>
+   h+=`<b>✏️ النص / الإيموجي</b><textarea id="vNew" rows="2" style="margin:8px 0">${esc(pick.text)}</textarea>
    ${pick.count>1?`<label style="display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:700"><input type="checkbox" id="vAll" style="width:auto"> غيّره في كل الموقع (${pick.count} مكان)</label>`:""}
-   <div style="margin-top:8px"><label class="btn sm ghost" style="cursor:pointer">🖼️ صورة بدل النص/الإيموجي<input type="file" accept="image/*" id="vEmoImg" hidden></label></div><div style="margin-top:8px"><button class="btn sm" id="vApply">💾 تغيير وحفظ</button> <button class="btn sm bad" id="vDel">حذف</button>${sc?' <button class="btn sm ghost" id="vUndo">↩️ الأصل</button>':""}</div>`}
-  if(pick.linkPath)h+=hr+`<b>🔗 رابط الزرار</b><div style="display:flex;gap:6px;margin-top:6px"><input id="vLink" dir="ltr" value="${escAttr(pick.href||"")}" placeholder="https://... أو #shop أو https://wa.me/20..."><button class="btn sm" id="vLinkGo">تطبيق</button></div>${(u.links||[]).some(r=>r.sel===pick.linkPath)?'<button class="btn sm ghost" id="vLinkUndo" style="margin-top:6px">↩️ الرابط الأصلي</button>':""}`;
-  h+=hr+`<b>📍 المكان والحجم</b>${pick.fixed?'<div class="hint">🧲 ده عنصر ثابت على الشاشة (زي زرار الواتس) — اسحبه بالماوس لأي مكان.</div>':'<div class="hint">اسحب العنصر بالماوس، أو استخدم الأشرطة.</div>'}
+   <div style="margin-top:8px"><button class="btn sm" id="vApply">💾 تغيير وحفظ</button> <button class="btn sm bad" id="vDel">حذف</button>${sc?' <button class="btn sm ghost" id="vUndo">↩️ الأصل</button>':""}</div>`}
+  const dev=bp()?`<div class="hint" style="background:#EEF2FF;border-radius:8px;padding:6px 8px;color:#3730a3">📱 بتعدّل على <b>${DEVN[mode]}</b> بس — الكمبيوتر مش هيتأثر.</div>`:`<div class="hint">🖥️ التعديل هنا بيتطبّق على كل الأجهزة، إلا لو عدّلت جهاز تاني بشكل مختلف.</div>`;
+  h+=hr+`<b>📍 المكان والحجم</b>${dev}${pick.fixed?'<div class="hint">🧲 عنصر ثابت على الشاشة — اسحبه لأي مكان، وهيلزق في المنتصف والحواف (Alt لإيقاف اللزق).</div>':""}
    ${rng("tx","يمين/شمال",-900,900,draft.tx||0,"px")}${rng("ty","فوق/تحت",-900,900,draft.ty||0,"px")}${rng("s","الحجم",20,300,draft.s||100,"%")}
    <button class="btn sm ghost" id="vPos">↺ رجّع مكانه وحجمه</button>`;
   h+=hr+`<b>🎨 الشكل</b>
@@ -1575,12 +1589,13 @@ const pane=()=>{const p=sec.querySelector("#pEl");if(!p)return;const u=U();let h
    <label style="display:flex;gap:6px;align-items:center">الخلفية <input type="color" data-c="bg" style="width:44px;padding:2px" value="${hexOk(draft.bg)?draft.bg:(hexOk(pick.cur.bg)?pick.cur.bg:"#ffffff")}"></label><button class="btn sm ghost" data-cx="bg">✕</button></div>
    ${rng("r","استدارة الحواف",0,100,draft.r??pick.cur.r,"px")}<button class="btn sm ghost" id="vRound" style="margin-bottom:8px">⭕ دايري بالكامل</button>
    ${rng("o","الشفافية",5,100,draft.o??pick.cur.o,"%")}${rng("fs","حجم الخط",8,90,draft.fs??pick.cur.fs,"px")}
-   <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:6px"><input type="checkbox" id="vHide" style="width:auto" ${draft.hide?"checked":""}> 🙈 إخفاء العنصر من الموقع</label>
+   <label style="display:flex;gap:6px;align-items:center;font-weight:700;margin-top:6px"><input type="checkbox" id="vHide" style="width:auto" ${draft.hide?"checked":""} ${bp()&&pick.inh&&pick.inh.hide?"disabled":""}> 🙈 إخفاء العنصر ${bp()?"على "+DEVN[mode]:""}</label>
+   ${bp()&&pick.inh&&pick.inh.hide?'<div class="hint">مخفي من الكمبيوتر — أظهره من وضع الكمبيوتر.</div>':""}
    <div id="vSt" class="hint" style="margin-top:8px"></div>`;
   if(nm)h+=hr+`<b>📐 القسم: ${nm}</b><div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm ghost" data-mv="-1">⬆️ فوق</button><button class="btn sm ghost" data-mv="1">⬇️ تحت</button><button class="btn sm bad" data-mv="h">إخفاء القسم</button></div>`}
- const hid=(u.hide||[]).filter(x=>NAMES[x]);if(hid.length)h+=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)"><b>أقسام مخفية:</b> ${hid.map(x=>`<button class="btn sm ghost" data-show="${x}">إظهار ${NAMES[x]}</button>`).join(" ")}`;
+ const hid=(u.hide||[]).filter(x=>NAMES[x]);if(hid.length)h+=hr+`<b>أقسام مخفية:</b> ${hid.map(x=>`<button class="btn sm ghost" data-show="${x}">إظهار ${NAMES[x]}</button>`).join(" ")}`;
  const rl=(u.rules||[]).length+(u.imgs||[]).length+(u.styles||[]).length+hid.length;
- h+=`<hr style="margin:14px 0;border:0;border-top:1px solid var(--line)"><small>تعديلات محفوظة: ${rl}</small> ${rl?'<button class="btn sm bad" id="vReset">مسح كل التعديلات</button>':""}`;p.innerHTML=h;
+ h+=hr+`<small>تعديلات محفوظة: ${rl}</small> ${rl?'<button class="btn sm bad" id="vReset">مسح كل التعديلات</button>':""}`;p.innerHTML=h;
  const $=x=>p.querySelector(x);
  const set=v=>save(u=>{const all=$("#vAll")&&$("#vAll").checked,sl=all?"":pick.path;const r=u.rules.find(x=>x.to===pick.text&&(x.sel||"")===sl);
   if(r)r.to=v;else{const o={from:pick.text,to:v};if(sl)o.sel=sl;u.rules.push(o)}pick=null});
@@ -1591,6 +1606,8 @@ const pane=()=>{const p=sec.querySelector("#pEl");if(!p)return;const u=U();let h
  $("#vImgGo")&&($("#vImgGo").onclick=()=>{const v=$("#vImgUrl").value.trim();if(/^https?:\/\//.test(v))putImg(v);else toast("الصق رابط صحيح يبدأ بـ https","bad")});
  $("#vImg")&&($("#vImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("⏳ جاري الرفع");try{const{b,mime}=await shrinkImg(f,1800);const r=await api("uploadImage",{name:f.name,mime,data:b});if(!r.ok)throw 0;putImg(r.url)}catch(x){toast("فشل الرفع","bad")}});
  if(!pick)return;
+ $("#vParent").onclick=()=>post({glc:"parent"});
+ $("#vProd")&&($("#vProd").onclick=()=>{const dl=document.getElementById("dlg");dl&&dl.addEventListener("close",()=>setTimeout(reload,1500),{once:true});openProductDialog(String(pick.product))});
  p.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{const k=i.dataset.k;draft[k]=+i.value;const o=p.querySelector(`[data-o="${k}"]`);o&&(o.textContent=i.value+(k==="s"||k==="o"?"%":"px"));live();commit()});
  p.querySelectorAll("input[data-c]").forEach(i=>i.oninput=()=>{draft[i.dataset.c]=i.value;live();commit()});
  p.querySelectorAll("[data-cx]").forEach(b=>b.onclick=()=>{delete draft[b.dataset.cx];live();commit();pane()});
@@ -1599,38 +1616,46 @@ const pane=()=>{const p=sec.querySelector("#pEl");if(!p)return;const u=U();let h
  $("#vPos").onclick=()=>{["tx","ty","s"].forEach(k=>delete draft[k]);live();commit();pane()};
  p.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>save(u=>{const d=b.dataset.mv;if(d==="h"){u.hide.push(pick.section);return}const i=u.order.indexOf(pick.section),j=i+ +d;if(j>=0&&j<u.order.length)[u.order[i],u.order[j]]=[u.order[j],u.order[i]]}));
  p.querySelectorAll("[data-show]").forEach(b=>b.onclick=()=>save(u=>{u.hide=u.hide.filter(x=>x!==b.dataset.show)}));
- $("#vReset")&&($("#vReset").onclick=()=>confirm("مسح كل تعديلات النصوص والصور والألوان والأماكن والأقسام؟")&&save(u=>{u.rules=[];u.imgs=[];u.styles=[];u.hide=[];u.order=[];pick=null}))};
+ $("#vReset")&&($("#vReset").onclick=()=>confirm("مسح كل تعديلات النصوص والصور والألوان والأماكن والأقسام؟ (تقدر تتراجع)")&&save(u=>{u.rules=[];u.imgs=[];u.styles=[];u.hide=[];u.order=[];pick=null}))};
+/* نسخ احتياطية من السيرفر (Patch3) */
+const histPane=async()=>{const el=sec.querySelector("#pHist");if(!el)return;el.innerHTML="⏳ جاري التحميل...";
+ try{const r=await api("listSettingsHistory");if(!r.ok)throw new Error(r.error||"فشل");
+  el.innerHTML=`<div class="hint" style="margin-bottom:8px">نقاط استرجاع بتتاخد تلقائيًا قبل الحفظ (حوالي كل ٥ دقايق، وآخر ١٥ بس). الاسترجاع بياخد نقطة للوضع الحالي الأول.</div>`+
+   (r.list.length?r.list.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px"><span style="font-size:12.5px"><b>${esc(new Date(x.time).toLocaleString("ar-EG"))}</b><br>${esc(x.user||"")} · ${Math.round(x.size/1024)}KB</span><button class="btn sm ghost" data-rs="${x.id}">↩️ استرجاع</button></div>`).join(""):"مفيش نسخ لسه.");
+  el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=async()=>{if(!confirm("استرجاع الإعدادات لنسخة "+b.parentNode.querySelector("b").textContent+"؟"))return;
+   const x=await api("restoreSettings",{id:+b.dataset.rs});if(!x.ok)return toast("❌ "+(x.error||""),"bad");
+   const g=await api("getSettings");if(g.ok)SETTINGS=g.settings||{};hist.length=redo.length=0;pick=null;reload();pane();try{renderSiteEditor();glcThemeLoad()}catch(e){}toast("✅ اتسترجعت");histPane()})}
+ catch(e){el.innerHTML=/غير معروف/.test(e.message)?"⚠️ محتاج تركّب <b>Patch3.gs</b> على Apps Script عشان تفعّل النسخ الاحتياطية.":esc(e.message)}};
+const setDevice=m=>{mode=m;sec.querySelectorAll("[data-dev]").forEach(x=>{const on=x.dataset.dev===m;x.classList.toggle("on",on);x.classList.toggle("ghost",!on)});pick=null;draft=null;post({glc:"device",bp:bp()});pane();fit()};
 const build=()=>{built=true;const S=document.getElementById("site"),T=document.getElementById("themes");
  sec.innerHTML=`<style>#visual .vbtn.on{background:var(--g);color:#fff;border-color:transparent}#visual .dev{display:flex;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px}#visual .dev .btn{padding:7px 12px}#visual #vpF{background:#fff;display:block}#visual .rg{margin:8px 0}#visual .rg label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700}#visual .rg input{padding:0;border:0;box-shadow:none;accent-color:#6C2BD9}@media(max-width:900px){#vSide{flex:1 1 100%!important}}</style>
  <div class="bar"><div class="dev"><button class="btn vbtn on" data-dev="desk">🖥️ كمبيوتر</button><button class="btn ghost vbtn" data-dev="tab">📟 تابلت</button><button class="btn ghost vbtn" data-dev="phone">📱 تليفون</button></div>
+ <button class="btn ghost sm" id="vUn" title="Ctrl+Z">↩️ تراجع</button><button class="btn ghost sm" id="vRe" title="Ctrl+Y">↪️ إعادة</button>
  <button class="btn vbtn on" id="vMode">✏️ وضع التعديل</button><button class="btn ghost" id="vR">🔄 تحديث</button><input id="vU" value="${escAttr(url())}" style="flex:1;min-width:180px;direction:ltr"><button class="btn ghost" id="vG">فتح</button></div>
  <div id="vWarn" style="display:none;background:#FFF3CD;border:1px solid #F0D58A;color:#6b4e00;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:700;line-height:1.8">⚠️ الموقع المفتوح مش نسخة التعديل. ارفع <b>index.html</b> الجديد على الاستضافة (Vercel)، وبعد ما يخلص النشر دوس 🔄 تحديث. ولو لسه، اتأكد إن الرابط في الخانة فوق هو رابط موقعك الصح.</div>
  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div id="vpWrap" style="position:relative;flex:1 1 560px;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#EDEAF8"><iframe id="vpF" title="الموقع"></iframe></div>
- <div class="card" id="vSide" style="flex:0 0 340px;max-width:100%;padding:12px;max-height:82vh;overflow:auto;margin:0"><div class="bar" style="gap:4px"><button class="btn sm vbtn on" data-vp="pEl">✏️ العنصر</button><button class="btn sm ghost vbtn" data-vp="pThm">🎭 الثيمات</button><button class="btn sm ghost vbtn" data-vp="pSite">⚙️ الموقع</button></div>
- <div id="pEl" data-pn></div><div id="pThm" data-pn hidden></div><div id="pSite" data-pn hidden></div></div></div>`;
+ <div class="card" id="vSide" style="flex:0 0 340px;max-width:100%;padding:12px;max-height:82vh;overflow:auto;margin:0"><div class="bar" style="gap:4px"><button class="btn sm vbtn on" data-vp="pEl">✏️ العنصر</button><button class="btn sm ghost vbtn" data-vp="pThm">🎭 الثيمات</button><button class="btn sm ghost vbtn" data-vp="pSite">⚙️ الموقع</button><button class="btn sm ghost vbtn" data-vp="pHist">🕘 النسخ</button></div>
+ <div id="pEl" data-pn></div><div id="pThm" data-pn hidden></div><div id="pSite" data-pn hidden></div><div id="pHist" data-pn hidden></div></div></div>`;
  S&&sec.querySelector("#pSite").append(...S.childNodes);T&&sec.querySelector("#pThm").append(...T.childNodes);S&&S.remove();T&&T.remove();
  F=sec.querySelector("#vpF");reload();
- sec.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{sec.querySelectorAll("[data-pn]").forEach(x=>x.hidden=x.id!==b.dataset.vp);sec.querySelectorAll("[data-vp]").forEach(x=>{x.classList.toggle("on",x===b);x.classList.toggle("ghost",x!==b)})});
- sec.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{mode=b.dataset.dev;sec.querySelectorAll("[data-dev]").forEach(x=>{x.classList.toggle("on",x===b);x.classList.toggle("ghost",x!==b)});fit()});
- sec.querySelector("#vMode").onclick=e=>{editing=!editing;const b=e.currentTarget;b.classList.toggle("on",editing);b.classList.toggle("ghost",!editing);b.textContent=editing?"✏️ وضع التعديل":"👁️ وضع المعاينة";F.contentWindow.postMessage({glc:"mode",edit:editing},"*")};
+ sec.querySelectorAll("[data-vp]").forEach(b=>b.onclick=()=>{sec.querySelectorAll("[data-pn]").forEach(x=>x.hidden=x.id!==b.dataset.vp);sec.querySelectorAll("[data-vp]").forEach(x=>{x.classList.toggle("on",x===b);x.classList.toggle("ghost",x!==b)});if(b.dataset.vp==="pHist")histPane()});
+ sec.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>setDevice(b.dataset.dev));
+ sec.querySelector("#vUn").onclick=undo;sec.querySelector("#vRe").onclick=redoF;
+ sec.querySelector("#vMode").onclick=e=>{editing=!editing;const b=e.currentTarget;b.classList.toggle("on",editing);b.classList.toggle("ghost",!editing);b.textContent=editing?"✏️ وضع التعديل":"👁️ وضع المعاينة";post({glc:"mode",edit:editing})};
  sec.querySelector("#vR").onclick=reload;
  sec.querySelector("#vG").onclick=()=>{localStorage.glcStoreUrl=sec.querySelector("#vU").value.trim();reload()};
- F.addEventListener("load",()=>{window.__glcReady=0;const w=sec.querySelector("#vWarn");w&&(w.style.display="none");try{F.contentWindow.postMessage({glc:"mode",edit:editing},"*")}catch(e){}setTimeout(()=>{if(!window.__glcReady&&w)w.style.display="block"},3500)});
+ F.addEventListener("load",()=>{window.__glcReady=0;const w=sec.querySelector("#vWarn");w&&(w.style.display="none");post({glc:"mode",edit:editing});post({glc:"device",bp:bp()});setTimeout(()=>{if(!window.__glcReady&&w)w.style.display="block"},3500)});
  sec.querySelectorAll("#pThm .btn,#pSite .btn").forEach(b=>b.addEventListener("click",()=>/حفظ|تطبيق/.test(b.textContent)&&setTimeout(reload,2200)));fit()};
 addEventListener("message",e=>{if(!F||e.source!==F.contentWindow||!e.data)return;const d=e.data;
  if(d.glc==="ready"){window.__glcReady=1;const w=sec.querySelector("#vWarn");w&&(w.style.display="none")}
+ if(d.glc==="undo")undo();if(d.glc==="redo")redoF();
  if(d.glc==="pick"){pick=d;draft={...(d.st||{})};sec.querySelector("[data-vp=pEl]").click();pane()}
  if(d.glc==="moved"&&pick&&pick.path===d.path){draft={...draft,...d.st};commit();pane()}});
+document.addEventListener("keydown",e=>{if(sec.hidden||!(e.ctrlKey||e.metaKey)||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(/^z$/i.test(e.key)&&!e.shiftKey){e.preventDefault();undo()}else if(/^y$/i.test(e.key)||(/^z$/i.test(e.key)&&e.shiftKey)){e.preventDefault();redoF()}});
 addEventListener("resize",()=>built&&fit());
-t.addEventListener("click",()=>{if(ROLE!=="owner")return toast("⛔ التعديل للمديرين فقط","bad");if(!built)build();pick=null;pane();try{renderSiteEditor()}catch(e){}try{glcThemeLoad()}catch(e){}fit();
- document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==sec);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t))})
-sec.addEventListener("change",async ev=>{if(ev.target.id!=="vEmoImg")return;const f=ev.target.files[0];if(!f||!pick||pick.text==null)return;const from=pick.text;status("⏳ جاري الرفع");
- try{const{b,mime}=await shrinkImg(f,256);const r=await api("uploadImage",{name:f.name,mime,data:b});if(!r.ok)throw 0;save(u=>{u.emo=u.emo||[];const x=u.emo.find(y=>y.from===from);x?x.to=r.url:u.emo.push({from,to:r.url});pick=null})}catch(x){toast("فشل الرفع","bad")}});
-sec.addEventListener("click",ev=>{if(ev.target.id==="vEmoUndo"&&pick)save(u=>{u.emo=(u.emo||[]).filter(r=>r.to!==pick.img);pick=null})});
-
-sec.addEventListener("click",ev=>{if(!pick)return;if(ev.target.id==="vLinkGo"){const v=sec.querySelector("#vLink").value.trim();if(!v)return;const sel=pick.linkPath;save(u=>{u.links=u.links||[];const x=u.links.find(r=>r.sel===sel);x?x.to=v:u.links.push({sel,to:v});pick=null})}
- if(ev.target.id==="vLinkUndo"){const sel=pick.linkPath;save(u=>{u.links=(u.links||[]).filter(r=>r.sel!==sel);pick=null})}});
-})();
+t.addEventListener("click",()=>{if(ROLE!=="owner"&&ROLE!=="dev"&&!window.IS_DEV)return toast("⛔ التعديل للمديرين فقط","bad");if(!built)build();pick=null;pane();try{renderSiteEditor()}catch(e){}try{glcThemeLoad()}catch(e){}fit();
+ document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==sec);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t))})})();
 </script>
 <script id="glc-perms">
 /* صلاحيات متقدمة: المدير = كل حاجة | الموظف = اللي المدير يحدده (والسيرفر بيتحقق كمان) */
@@ -1709,6 +1734,155 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-zip]
  try{const r=await api("zipPrintOrder",{id});if(r.ok&&r.url){location.href=r.url}
   else if(r.urls&&r.urls.length){toast("الملفات كبيرة — هنزّلها واحد ورا التاني (اسمح بالتحميلات المتعددة)");r.urls.forEach((u,i)=>setTimeout(()=>{const a=document.createElement("a");a.href=u;a.download="";document.body.append(a);a.click();a.remove()},i*900))}
   else toast("❌ "+(r.error||"فشل"),"bad")}catch(x){toast("❌ "+x.message,"bad")}finally{b.disabled=false;b.textContent=t}});
+</script>
+<script id="glc-ops">
+/* تنبيهات الطلبات + فروع الموظفين + وضع الصيانة للمبرمج */
+(()=>{
+const $$=(s,r=document)=>[...r.querySelectorAll(s)],$1=(s,r=document)=>r.querySelector(s);
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isDev=()=>!!window.IS_DEV||ROLE==="dev";
+const isFull=()=>ROLE==="owner"||isDev();
+const KIND={order:["🛍️","منتجات"],print:["🖨️","طباعة"],mixed:["🖨️+🛍️","مشترك"]};
+const kindOf=(id,def)=>{const c=String(id||"").charAt(0).toUpperCase();return c==="P"?"print":c==="T"?"mixed":(def||"order")};
+window.glcKindBadge=id=>{const k=kindOf(id);return k==="mixed"?' <small style="background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;font-weight:700">🖨️+🛍️ مشترك</small>':""};
+const branchNames=()=>((typeof SETTINGS!=="undefined"&&SETTINGS||{}).branches||[]).map(b=>b.name).filter(Boolean);
+/* ================= نقل الطلب بين الفروع ================= */
+window.glcMoveSel=(id,type,cur)=>{if(!isFull())return"";const bs=branchNames();if(!bs.length)return"";
+ return `<select data-move="${h(id)}" data-mtype="${type}" title="نقل لفرع تاني" style="font-size:12px;padding:4px;max-width:110px"><option value="">↪️ نقل لفرع…</option>${bs.filter(b=>b!==cur).map(b=>`<option>${h(b)}</option>`).join("")}</select>`};
+window.glcPrintWhere=o=>{const p=[];if(o.delivery==="delivery")p.push("🚚 توصيل"+(o.address?": "+h(o.address)+(o.area?" "+h(o.area):""):""));else if(o.delivery==="pickup")p.push("🏪 استلام");if(o.branch)p.push("فرع: "+h(o.branch));return p.length?`<br><small style="color:#0f766e;font-weight:700">${p.join(" — ")}</small>`:""};
+document.addEventListener("change",async e=>{const s=e.target.closest("[data-move]");if(!s||!s.value)return;const id=s.dataset.move,to=s.value;
+ if(!confirm(`نقل الطلب ${id} إلى فرع "${to}"؟ موظفين الفرع الحالي مش هيشوفوه تاني.`)){s.value="";return}
+ const r=await api("transferOrder",{id,type:s.dataset.mtype,branch:to});
+ if(r.ok){toast("✅ اتنقل لفرع "+to);try{await Promise.all([loadOrders(),loadPrintOrders()])}catch(x){}}else{toast("❌ "+(r.error||"فشل"),"bad");s.value=""}});
+/* ================= فروع الموظف ================= */
+const brBox=()=>{let b=$1("#brBox");if(b)return b;const anchor=$1("#permBox")||($1("#admA")&&$1("#admA").closest(".g2"));if(!anchor)return null;
+ b=document.createElement("div");b.id="brBox";b.className="f";b.style.display="none";
+ b.innerHTML=`<label>🏪 الفروع اللي يشوف طلباتها</label><div id="brList" style="display:flex;gap:10px;flex-wrap:wrap"></div><div class="hint">بيشوف طلبات الفروع المختارة بس (والسيرفر هو اللي بيمنع). الربط بالاسم — لو غيّرت اسم فرع، حدّث الموظفين. المدير والمبرمج بيشوفوا كل الفروع.</div>`;
+ anchor.after(b);const r=$1("#admR");r&&r.addEventListener("change",syncBr);return b};
+const fillBr=u=>{const b=brBox();if(!b)return;const a=(window.ADMINS_CACHE||[]).find(x=>String(x.user).toLowerCase()===String(u).toLowerCase());
+ const cur=a&&Array.isArray(a.branches)&&a.branches.length?a.branches:["*"],bs=branchNames();
+ $1("#brList",b).innerHTML=`<label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" data-br="*" style="width:auto" ${cur.includes("*")?"checked":""}> كل الفروع</label>`+bs.map(n=>`<label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-br="${h(n)}" style="width:auto" ${cur.includes(n)?"checked":""}> ${h(n)}</label>`).join("");
+ $$("[data-br]",b).forEach(c=>c.onchange=()=>{if(c.dataset.br==="*"&&c.checked)$$("[data-br]:not([data-br='*'])",b).forEach(x=>x.checked=false);else if(c.checked){const all=$1("[data-br='*']",b);all&&(all.checked=false)}
+  if(!$$("[data-br]:checked",b).length)$1("[data-br='*']",b).checked=true});syncBr()};
+const syncBr=()=>{const b=$1("#brBox");if(b)b.style.display=($1("#admR")||{}).value==="staff"&&isFull()?"block":"none"};
+window.glcBranchesValue=()=>{const b=$1("#brBox");if(!b||b.style.display==="none")return null;const v=$$("[data-br]:checked",b).map(c=>c.dataset.br);return v.length?v:["*"]};
+document.addEventListener("click",e=>{
+ if(e.target.closest('[data-tab="admins"]'))setTimeout(()=>{fillBr(($1("#admU")||{}).value||"");},350);
+ const ae=e.target.closest("[data-ae]");if(ae)setTimeout(()=>fillBr(ae.dataset.ae.split("|")[0]),60)});
+(()=>{if(typeof glcAdmins!=="function")return;const g=glcAdmins;glcAdmins=async function(){await g.apply(this,arguments);
+ $$("#admBody tr").forEach(tr=>{const b=tr.querySelector("[data-ae]");if(!b)return;const u=b.dataset.ae.split("|")[0],a=(window.ADMINS_CACHE||[]).find(x=>x.user===u);
+  if(a&&a.role==="staff"){const t=Array.isArray(a.branches)&&a.branches.length?"🏪 "+a.branches.map(h).join("، "):"🏪 كل الفروع";tr.firstElementChild.insertAdjacentHTML("beforeend",`<br><small style="color:#0f766e;font-weight:700">${t}</small>`)}})}})();
+/* ================= api: فروع + صيانة ================= */
+const _api=api;api=async function(a,d){
+ if(a==="saveAdmin"&&d&&window.glcBranchesValue){const v=glcBranchesValue();if(v)d.branches=v}
+ const r=await _api(a,d);
+ if(r&&r.maint&&!isDev()&&a!=="status"&&a!=="login")maintOverlay(r.error);
+ if(r&&r.ok&&(a==="login"||a==="me")){if(r.dev)window.IS_DEV=true;afterAuth(r)}
+ return r};
+const maintOverlay=msg=>{stopPoll();if($1("#glcMaintOv"))return;const d=document.createElement("div");d.id="glcMaintOv";d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#0f172a;color:#fff;display:grid;place-items:center;text-align:center;padding:24px";
+ d.innerHTML=`<div style="max-width:420px"><div style="font-size:64px">🛠️</div><h2 style="margin:12px 0">الموقع ولوحة التحكم تحت الصيانة</h2><p style="opacity:.85;line-height:1.9">${h(msg||"هنرجع خلال وقت قصير.")}</p><button class="btn" id="glcMaintOut" style="margin-top:14px">🚪 خروج</button></div>`;
+ document.body.append(d);$1("#glcMaintOut").onclick=()=>{sessionStorage.clear();location.reload()}};
+const afterAuth=r=>{setTimeout(()=>{
+ if(isDev())devUi();
+ else if(r.branches&&Array.isArray(r.branches)&&r.branches.length&&!r.branches.includes("*")&&!$1("#glcMyBr")){const t=$1(".top h2");t&&t.insertAdjacentHTML("afterend",`<small id="glcMyBr" style="background:#ecfdf3;color:#067647;border-radius:8px;padding:4px 10px;font-weight:800">🏪 فرعك: ${r.branches.map(h).join("، ")}</small>`)}
+ bell()},0)};
+/* ================= التنبيهات ================= */
+const DEF={on:true,vol:.7,tone:{order:"bell",print:"chime",mixed:"alarm"},repeat:"1",every:30,browser:false};
+let cfg=(()=>{try{const c=JSON.parse(localStorage.glc_notify||"{}");return{...DEF,...c,tone:{...DEF.tone,...(c.tone||{})}}}catch(e){return{...DEF}}})();
+const saveCfg=()=>{try{localStorage.glc_notify=JSON.stringify(cfg)}catch(e){}};
+const TONES={bell:["🔔 جرس","sine",[[988,0,.5],[1319,.15,.6]]],chime:["🎐 رنين","sine",[[523,0,.25],[659,.18,.25],[784,.36,.45]]],pop:["💧 نقطة","triangle",[[520,0,.08],[780,.07,.14]]],alarm:["🚨 تنبيه قوي","square",[[740,0,.15],[560,.18,.15],[740,.36,.15],[560,.54,.15]]],soft:["🎵 هادي","sine",[[392,0,.4],[523,.25,.6]]]};
+let ctx=null;const getCtx=()=>{if(!ctx)try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}return ctx};
+const play=(name,vol)=>{const c=getCtx();if(!c)return false;if(c.state!=="running"){c.resume&&c.resume();updBanner();if(c.state!=="running")return false}
+ const t=TONES[name]||TONES.bell,v=Math.max(.02,(vol==null?cfg.vol:vol)*(t[1]==="square"?.35:1)),t0=c.currentTime+.02;
+ t[2].forEach(([f,s,d])=>{const o=c.createOscillator(),g=c.createGain();o.type=t[1];o.frequency.value=f;o.connect(g);g.connect(c.destination);
+  g.gain.setValueAtTime(.0001,t0+s);g.gain.exponentialRampToValueAtTime(v,t0+s+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+s+d);o.start(t0+s);o.stop(t0+s+d+.05)});return true};
+let banner=null;
+const updBanner=()=>{const need=cfg.on&&$1("#app")&&$1("#app").style.display!=="none"&&(!ctx||ctx.state!=="running");
+ if(need&&!banner){banner=document.createElement("button");banner.type="button";banner.textContent="🔊 اضغط هنا لتفعيل صوت التنبيهات";
+  banner.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:99998;background:#f59e0b;color:#1f1300;border:0;border-radius:999px;padding:10px 18px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer";
+  banner.onclick=()=>{const c=getCtx();c&&c.resume().then(()=>{play("pop",.4);updBanner()})};document.body.append(banner)}
+ else if(!need&&banner){banner.remove();banner=null}};
+["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{const c=getCtx();c&&c.state!=="running"?c.resume().then(updBanner):updBanner()},{capture:true,passive:true}));
+/* رسالة التنبيه */
+let box=null;const getBox=()=>{if(!box){box=document.createElement("div");box.id="glcNotify";box.style.cssText="position:fixed;top:14px;left:14px;z-index:99999;display:flex;flex-direction:column;gap:8px;max-width:340px";document.body.append(box)}return box};
+let repTimer=null;const stopRepeat=()=>{clearTimeout(repTimer);repTimer=null};
+const notice=list=>{const b=getBox();list.forEach(i=>{const k=KIND[i.kind]||KIND.order,d=document.createElement("div");
+ d.style.cssText="background:#fff;border:1px solid #e5e0f5;border-inline-start:5px solid #6C2BD9;border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(40,20,90,.22);cursor:pointer;font-size:13.5px;line-height:1.7";
+ d.innerHTML=`<b>🔔 طلب جديد ${h(i.id)}</b><br>${h(i.name||"")} — <b>${k[0]} ${k[1]}</b>${i.branch?`<br><small>🏪 ${h(i.branch)}</small>`:""}<br><small style="color:#6C2BD9;font-weight:800">${cfg.repeat==="until"?"اضغط لإيقاف التنبيه":"اضغط للفتح"}</small>`;
+ d.onclick=()=>{stopRepeat();d.remove();const tab=i.kind==="print"?"printOrders":"orders";const t=$1(`#tabs [data-tab="${tab}"]`);t&&t.click()};
+ b.append(d);if(cfg.repeat!=="until")setTimeout(()=>d.remove(),14000)});
+ while(b.children.length>5)b.firstChild.remove()};
+/* عدّاد التبويب */
+const bump=(tab,n)=>{const t=$1(`#tabs [data-tab="${tab}"]`);if(!t)return;const sec=document.getElementById(tab);if(sec&&!sec.hidden&&document.hasFocus()&&!document.hidden)return;
+ let s=$1(".glc-bdg",t);if(!s){s=document.createElement("span");s.className="glc-bdg";s.style.cssText="background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;margin-inline-start:6px;font-size:11px;font-weight:800";s.dataset.n=0;t.append(s)}
+ s.dataset.n=+s.dataset.n+n;s.textContent=s.dataset.n};
+document.addEventListener("click",e=>{const t=e.target.closest("#tabs .btn");if(t){const s=$1(".glc-bdg",t);s&&s.remove()}},true);
+/* عنوان الصفحة */
+const baseTitle=document.title;let flash=null,pend=0;
+const flashTitle=n=>{pend+=n;if(flash)return;let on=false;flash=setInterval(()=>{on=!on;document.title=on?`(${pend}) طلب جديد 🔔`:baseTitle},1000)};
+const stopFlash=()=>{if(flash){clearInterval(flash);flash=null}pend=0;document.title=baseTitle};
+addEventListener("focus",stopFlash);document.addEventListener("visibilitychange",()=>{if(!document.hidden){stopFlash();pollNow()}});
+/* معالجة الطلبات الجديدة */
+let seen=null;
+const onNew=async list=>{if(!cfg.on)return notice(list);
+ notice(list);const kinds=[...new Set(list.map(i=>i.kind))];
+ kinds.slice(0,2).forEach((k,n)=>setTimeout(()=>play(cfg.tone[k]||"bell"),n*900));
+ const max=cfg.repeat==="3"?2:cfg.repeat==="until"?60:0;let n=0;stopRepeat();
+ const rep=()=>{if(n++>=max)return;repTimer=setTimeout(()=>{play(cfg.tone[kinds[0]]||"bell");rep()},3500)};rep();
+ const hasO=list.some(i=>i.kind!=="print"),hasP=list.some(i=>i.kind!=="order");
+ try{const p=[];hasO&&p.push(loadOrders());hasP&&p.push(loadPrintOrders());await Promise.all(p);typeof renderAllStats==="function"&&renderAllStats()}catch(e){}
+ list.forEach(i=>bump(i.kind==="print"?"printOrders":"orders",1));
+ if(document.hidden||!document.hasFocus())flashTitle(list.length);
+ if(cfg.browser&&window.Notification&&Notification.permission==="granted"){try{const f=list[0],k=KIND[f.kind]||KIND.order;new Notification("🔔 طلب جديد "+f.id+(list.length>1?" (+"+(list.length-1)+")":""),{body:`${f.name||""} — ${k[1]}${f.branch?" — "+f.branch:""}`,tag:"glc-order"})}catch(e){}}};
+let timer=null,legacy=false,stopped=false,started=false,busy=false;
+const stopPoll=()=>{stopped=true;clearTimeout(timer)};
+const schedule=()=>{clearTimeout(timer);if(stopped)return;timer=setTimeout(tick,Math.max(15,+cfg.every||30)*1000*(legacy?2:1))};
+const tick=async()=>{if(busy||stopped)return;busy=true;try{let items=[];
+  if(!legacy){const r=await api("pollOrders",{});
+   if(r&&r.ok===false&&/غير معروف/.test(r.error||"")){legacy=true;busy=false;return tick()}
+   if(!r||!r.ok){busy=false;return schedule()}items=r.items||[]}
+  else{const[o,p]=await Promise.all([api("getOrders",{}),api("getPrintOrders",{})]);if(!o.ok&&!p.ok){busy=false;return schedule()}
+   items=[...(o.orders||[]).slice(0,40).map(x=>({id:x.id,name:x.name,branch:x.branch,kind:kindOf(x.id,"order")})),...(p.orders||[]).slice(0,40).map(x=>({id:x.id,name:x.name,branch:x.branch,kind:"print"}))]}
+  const ids=new Set();items=items.filter(i=>i.id&&!ids.has(i.id)&&ids.add(i.id));
+  if(seen===null)seen=new Set(ids);else{const nw=items.filter(i=>!seen.has(i.id));items.forEach(i=>seen.add(i.id));if(nw.length)await onNew(nw.reverse())}
+ }catch(e){}busy=false;schedule()};
+const pollNow=()=>{if(started&&!stopped){clearTimeout(timer);tick()}};
+const startPoll=()=>{if(started)return;started=true;stopped=false;setTimeout(tick,1500);updBanner()};
+(()=>{const s=showApp;showApp=function(){s.apply(this,arguments);startPoll()}})();
+/* ================= لوحة إعدادات التنبيه ================= */
+const pop=(id,btn,html)=>{let p=$1("#"+id);if(p){p.remove();return null}p=document.createElement("div");p.id=id;
+ p.style.cssText="position:absolute;z-index:99990;background:#fff;border:1px solid #e5e0f5;border-radius:14px;padding:14px;box-shadow:0 16px 40px rgba(40,20,90,.25);width:300px;max-width:92vw;font-size:13px;line-height:1.9;text-align:right";
+ p.innerHTML=html;const r=btn.getBoundingClientRect();p.style.top=(r.bottom+scrollY+6)+"px";p.style.left=Math.max(8,r.left+scrollX-(300-r.width))+"px";document.body.append(p);
+ setTimeout(()=>document.addEventListener("click",function f(e){if(!p.contains(e.target)&&e.target!==btn){p.remove();document.removeEventListener("click",f)}}),0);return p};
+const toneOpts=sel=>Object.keys(TONES).map(k=>`<option value="${k}" ${sel===k?"selected":""}>${TONES[k][0]}</option>`).join("");
+const bellPanel=btn=>{const p=pop("glcBellP",btn,`<b>🔔 إعدادات التنبيهات</b>
+ <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="nOn" style="width:auto" ${cfg.on?"checked":""}> تشغيل التنبيهات</label>
+ <div>🔉 شدة الصوت <input type="range" id="nVol" min="5" max="100" value="${Math.round(cfg.vol*100)}" style="width:100%;padding:0;border:0"></div>
+ ${["order","print","mixed"].map(k=>`<div style="display:flex;gap:6px;align-items:center;margin-top:4px"><span style="min-width:78px">${KIND[k][0]} ${KIND[k][1]}</span><select data-nt="${k}" style="flex:1;padding:4px">${toneOpts(cfg.tone[k])}</select><button type="button" class="btn sm ghost" data-try="${k}">▶</button></div>`).join("")}
+ <div style="margin-top:8px">🔁 التكرار <select id="nRep" style="padding:4px"><option value="1" ${cfg.repeat==="1"?"selected":""}>مرة واحدة</option><option value="3" ${cfg.repeat==="3"?"selected":""}>3 مرات</option><option value="until" ${cfg.repeat==="until"?"selected":""}>لحد ما أضغط</option></select></div>
+ <div>⏱️ الفحص كل <select id="nEvery" style="padding:4px">${[15,30,60,120].map(x=>`<option value="${x}" ${+cfg.every===x?"selected":""}>${x} ثانية</option>`).join("")}</select></div>
+ <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nBr" style="width:auto" ${cfg.browser?"checked":""}> إشعار المتصفح (حتى لو التبويب مقفول)</label>
+ <div class="hint" style="font-size:11.5px;color:#7a728f">محفوظة على الجهاز ده بس. الفحص الأسرع بيستهلك من حد Apps Script اليومي.</div>`);
+ if(!p)return;const sv=()=>{cfg.on=$1("#nOn",p).checked;cfg.vol=$1("#nVol",p).value/100;cfg.repeat=$1("#nRep",p).value;cfg.every=+$1("#nEvery",p).value;$$("[data-nt]",p).forEach(s=>cfg.tone[s.dataset.nt]=s.value);saveCfg();updBanner();schedule()};
+ $$("input,select",p).forEach(i=>i.addEventListener("change",sv));$1("#nVol",p).addEventListener("input",sv);
+ $$("[data-try]",p).forEach(b=>b.onclick=()=>{sv();const c=getCtx();c&&c.resume().then(()=>{play(cfg.tone[b.dataset.try]);updBanner()})});
+ $1("#nBr",p).addEventListener("change",async e=>{if(e.target.checked){if(!window.Notification){toast("المتصفح مش بيدعم الإشعارات","bad");e.target.checked=false;cfg.browser=false}else{const r=await Notification.requestPermission();cfg.browser=r==="granted";e.target.checked=cfg.browser;r!=="granted"&&toast("الإشعارات مرفوضة من المتصفح","bad")}saveCfg()}})};
+const bell=()=>{const act=$1(".top .actions");if(!act||$1("#glcBellBtn"))return;const b=document.createElement("button");b.id="glcBellBtn";b.type="button";b.className="btn ghost";b.textContent="🔔 التنبيهات";b.onclick=()=>bellPanel(b);act.prepend(b)};
+/* ================= وضع الصيانة (للمبرمج) ================= */
+const devUi=async()=>{const act=$1(".top .actions");if(!act||$1("#glcMaintBtn"))return;const b=document.createElement("button");b.id="glcMaintBtn";b.type="button";b.className="btn ghost";b.textContent="🛠️ الصيانة";act.prepend(b);
+ let st={maint:false,msg:""};const paint=()=>{b.textContent=st.maint?"🛠️ الصيانة: شغّالة 🔴":"🛠️ الصيانة";b.style.background=st.maint?"#fee2e2":"";
+  let bar=$1("#glcMaintBar");if(st.maint&&!bar){bar=document.createElement("div");bar.id="glcMaintBar";bar.style.cssText="background:#dc2626;color:#fff;padding:8px 14px;text-align:center;font-weight:800;border-radius:10px;margin-bottom:10px";bar.textContent="🔒 الموقع ولوحة التحكم مقفولين على العملاء والموظفين والمديرين — مفتوحين ليك انت بس";const t=$1(".top");t&&t.before(bar)}else if(!st.maint&&bar)bar.remove()};
+ try{const r=await fetch(API+"?action=status&t="+Date.now()).then(x=>x.json());if(r&&r.ok)st=r}catch(e){}paint();
+ b.onclick=()=>{const p=pop("glcMaintP",b,`<b>🛠️ وضع الصيانة</b><div style="margin:6px 0;color:#7a728f">لما تشغّله: الموقع والأدمن بيتقفلوا على كل الناس ما عداك، والطلبات الجديدة بتتوقف.</div>
+  <textarea id="mMsg" rows="3" style="width:100%" placeholder="رسالة للعملاء (اختياري)">${h(st.msg||"")}</textarea>
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm ${st.maint?"ghost":"bad"}" id="mTog">${st.maint?"✅ إنهاء الصيانة وفتح للجميع":"🔒 قفل للجميع الآن"}</button></div>
+  ${st.maint?`<div style="margin-top:8px"><a class="btn sm ghost" target="_blank" id="mOpen">🌐 افتح الموقع كمبرمج</a></div>`:""}`);if(!p)return;
+  const o=$1("#mOpen",p);o&&(o.href=((localStorage.glcStoreUrl||"https://g00gle-library-store.vercel.app").replace(/\/$/,""))+"/?glcDev="+encodeURIComponent(TOKEN));
+  $1("#mTog",p).onclick=async()=>{const on=!st.maint;if(on&&!confirm("قفل الموقع والأدمن على كل الناس غيرك؟"))return;
+   const r=await api("setMaintenance",{on,msg:$1("#mMsg",p).value.trim()});if(!r.ok)return toast("❌ "+(r.error||"فشل"),"bad");st={maint:on,msg:$1("#mMsg",p).value.trim()};paint();p.remove();toast(on?"🔒 الموقع مقفول للجميع غيرك":"✅ الموقع اتفتح للجميع")}}};
+/* شاشة الدخول: لو الموقع تحت الصيانة */
+fetch(API+"?action=status&t="+Date.now()).then(x=>x.json()).then(r=>{if(r&&r.maint){const e=$1("#err");e&&!e.textContent&&(e.textContent="🛠️ تحت الصيانة حاليًا — الدخول للمبرمج فقط")}}).catch(()=>{});
+})();
 </script>
 </body>
 </html>
