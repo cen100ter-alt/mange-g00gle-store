@@ -142,7 +142,7 @@ dialog .btn-row .btn{flex:1}
 #tabs .btn{justify-content:center;min-height:48px;font-size:14px}
 #tabs .btn.on{outline:3px solid var(--v);outline-offset:1px}
 </style>
-<meta name="robots" content="noindex,nofollow"></head>
+<meta name="robots" content="noindex,nofollow"><style>#exportCsv,#exportPrintCsv{display:none!important}</style></head>
 <body>
 <noscript><div style="padding:20px;text-align:center;background:#FEE4E2;color:#7a1a1a;font-weight:700">⚠️ هذه اللوحة تحتاج تفعيل JavaScript</div></noscript>
 
@@ -187,7 +187,7 @@ dialog .btn-row .btn{flex:1}
   <section id="orders" role="tabpanel">
     <div class="stats" id="oStats"></div>
     <div class="bar">
-      <input id="oSearch" placeholder="🔍 اسم / تليفون / رقم طلب / عنوان">
+      <input id="oSearch" placeholder="🔍 اسم / تليفون / رقم طلب / كود منتج / عنوان">
       <select id="oStatus">
         <option value="all">كل الحالات</option>
         <option value="new">جديد</option>
@@ -215,7 +215,7 @@ dialog .btn-row .btn{flex:1}
   <section id="printOrders" role="tabpanel" hidden>
     <div class="stats" id="pStats2"></div>
     <div class="bar">
-      <input id="poSearch" placeholder="🔍 اسم / تليفون / ملف">
+      <input id="poSearch" placeholder="🔍 اسم / تليفون / رقم طلب / ملف">
       <select id="poStatus">
         <option value="all">كل الحالات</option>
         <option value="new">جديد</option>
@@ -394,7 +394,8 @@ dialog .btn-row .btn{flex:1}
       <button class="btn" onclick="glcAdminSave()">حفظ</button></div>
   </section>
   <section id="audit" role="tabpanel" hidden>
-    <div class="card"><h3>📜 سجل النشاط (آخر 300)</h3><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>الوقت</th><th>المشرف</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody id="audBody"></tbody></table></div></div>
+    <div class="card"><h3>📜 سجل النشاط (آخر 7 أيام — بيتجدد كل أسبوع والقديم بيروح الأرشيف)</h3>
+      <div class="bar"><input id="audSearch" placeholder="🔍 ابحث: كود منتج / رقم طلب / مشرف / إجراء"><span id="audCount" style="font-size:13px"></span></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>الوقت</th><th>المشرف</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody id="audBody"></tbody></table></div></div>
   </section>
   <section id="account" role="tabpanel" hidden>
     <div class="card" style="max-width:420px">
@@ -620,7 +621,9 @@ function renderOrders(){
     String(o.name||"").toLowerCase().includes(q) ||
     String(o.phone||"").includes(q) ||
     String(o.id||"").toLowerCase().includes(q) ||
-    String(o.address||"").toLowerCase().includes(q)
+    String(o.address||"").toLowerCase().includes(q) ||
+    String(o.items||"").toLowerCase().includes(q) ||
+    String(o.notes||"").toLowerCase().includes(q)
   );
   if(st !== "all") list = list.filter(o => o.status === st);
   if(from) list = list.filter(o => o.createdAt && o.createdAt >= from);
@@ -703,7 +706,8 @@ function renderPrintOrders(){
   if(q) list = list.filter(o =>
     String(o.name||"").toLowerCase().includes(q) ||
     String(o.phone||"").includes(q) ||
-    String(o.fileName||"").toLowerCase().includes(q)
+    String(o.fileName||"").toLowerCase().includes(q) ||
+    String(o.id||"").toLowerCase().includes(q)
   );
   if(st !== "all") list = list.filter(o => o.status === st);
   list.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
@@ -1500,16 +1504,91 @@ document.addEventListener("change",async e=>{const f=e.target.files&&e.target.fi
 <script>
 (()=>{const AR={code:"الكود",name:"الاسم",category:"الفئة",price:"السعر",image:"رابط الصورة",available:"متاح",createdAt:"التاريخ",colors:"الألوان",id:"رقم الطلب",phone:"التليفون",address:"العنوان",area:"المنطقة",delivery:"الاستلام",branch:"الفرع",items:"المنتجات",notes:"ملاحظات",totalCount:"عدد القطع",status:"الحالة",total:"الإجمالي",coupon:"الكوبون",assignee:"المسؤول",adminNote:"ملاحظة داخلية",fileName:"اسم الملف",fileUrl:"رابط الملف",type:"الخدمة",color:"اللون",copies:"النسخ",size:"المقاس",sides:"الوجه"};
 const ST_AR={new:"جديد",contacted:"تم التواصل",printing:"جاري التجهيز",ready:"جاهز للاستلام",delivered:"تم التسليم",cancelled:"ملغي"};
-const load=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
-const csv=async(n,rows)=>{if(!rows||!rows.length)return toast("مفيش بيانات","bad");
- try{await load()}catch(e){return toast("مفيش نت لتحميل أداة Excel","bad")}
- const k=[...new Set(rows.flatMap(Object.keys))].filter(x=>!/^_|salt|hash/.test(x));
- const cell=(x,v)=>x==="createdAt"&&v?new Date(v).toLocaleString("ar-EG"):x==="status"?(ST_AR[v]||v):x==="available"?(v==="no"?"لا":"نعم"):x==="color"?(v==="color"?"ملوّن":"أبيض وأسود"):x==="sides"?(v==="double"?"وشين":"وش"):x==="delivery"?(v==="delivery"?"توصيل":"استلام"):(v??"");
- const ws=XLSX.utils.aoa_to_sheet([k.map(x=>AR[x]||x),...rows.map(r=>k.map(x=>cell(x,r[x])))]);
- ws["!cols"]=k.map(x=>({wch:/items|address|notes|image|fileUrl|colors/.test(x)?45:/name|type|fileName/.test(x)?24:14}));
- const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,"البيانات");
- XLSX.writeFile(wb,n+"-"+new Date().toISOString().slice(0,10)+".xlsx")};
-[["#orders",()=>ORDERS,"orders"],["#printOrders",()=>PRINT_ORDERS,"print-orders"],["#products",()=>PRODUCTS,"products"]].forEach(([s,g,n])=>{const bar=document.querySelector(s+" .bar");if(!bar)return;const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="⬇️ تصدير Excel";b.onclick=()=>{try{csv(n,g())}catch(e){toast("البيانات لسه بتتحمّل","bad")}};bar.append(b)});
+const loadX=()=>window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js";s.onload=ok;s.onerror=no;document.head.append(s)});
+const HFILL="FF1F4E78",ZEBRA="FFF3F7FB",LINE={style:"thin",color:{argb:"FFD0D7DE"}};
+const SCOL={new:"FFFDE68A",contacted:"FFBFDBFE",printing:"FFDDD6FE",ready:"FFBBF7D0",delivered:"FFA7F3D0",cancelled:"FFFECACA"};
+const DL={pickup:"استلام من الفرع",delivery:"توصيل",shipping:"شحن"};
+const dt=v=>{if(!v)return "";const d=new Date(v);return isNaN(d)?String(v):new Date(d.getTime()-d.getTimezoneOffset()*6e4)};
+const num=v=>{const n=parseFloat(String(v==null?"":v).replace(/[^\d.\-]/g,""));return isNaN(n)?"":n};
+const catLbl=k=>((typeof CATS!=="undefined"&&CATS.find(c=>c.key===k))||{}).label||k||"";
+// col: {h:العنوان, w:العرض, v:(row)=>القيمة, t:"text|date|num|status|link|wrap|code"}
+function addSheet(wb,name,cols,rows,tab){
+ const ws=wb.addWorksheet(name,{views:[{rightToLeft:true,state:"frozen",ySplit:1,showGridLines:false}],properties:{tabColor:{argb:tab||HFILL}}});
+ ws.columns=cols.map(c=>({header:c.h,width:c.w||16}));
+ const hr=ws.getRow(1);hr.height=28;
+ hr.eachCell(c=>{c.font={name:"Arial",bold:true,size:11,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:HFILL}};c.alignment={horizontal:"center",vertical:"middle",wrapText:true};c.border={top:LINE,bottom:LINE,left:LINE,right:LINE}});
+ rows.forEach((r,i)=>{
+  const row=ws.addRow(cols.map(c=>c.v(r,i)));let lines=1;
+  cols.forEach((c,j)=>{const cell=row.getCell(j+1),val=cell.value,t=c.t||"text";
+   cell.font={name:"Arial",size:10};cell.border={top:LINE,bottom:LINE,left:LINE,right:LINE};
+   if(i%2)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:ZEBRA}};
+   cell.alignment={vertical:"top",horizontal:t==="wrap"||t==="text"?"right":"center",wrapText:t==="wrap"||t==="text"};
+   if(t==="date"&&val instanceof Date)cell.numFmt="yyyy-mm-dd hh:mm";
+   if(t==="num"&&val!=="")cell.numFmt="#,##0.##";
+   if(t==="code"){cell.numFmt="@";cell.value=String(val==null?"":val)}
+   if(t==="status"&&val){const k=Object.keys(ST_AR).find(x=>ST_AR[x]===val);if(k&&SCOL[k]){cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:SCOL[k]}};cell.font={name:"Arial",size:10,bold:true}}}
+   if(t==="link"&&val&&/^https?:/i.test(val)){cell.value={text:"فتح الرابط",hyperlink:val};cell.font={name:"Arial",size:10,color:{argb:"FF0563C1"},underline:true}}
+   if(t==="wrap"||t==="text"){const s=String(val&&val.text||val||"");const w=c.w||16;lines=Math.max(lines,s.split("\n").reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/(w*1.05))),0))}
+  });
+  row.height=Math.max(20,Math.min(300,lines*14+6));
+ });
+ if(rows.length)ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}};
+ ws.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9};
+ return ws;
+}
+async function saveBook(wb,name){
+ const buf=await wb.xlsx.writeBuffer(),a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+ a.download=name+"-"+new Date().toISOString().slice(0,10)+".xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const newBook=()=>{const wb=new ExcelJS.Workbook();wb.creator="GLC";wb.created=new Date();wb.views=[{rightToLeft:true}];return wb};
+const byDate=(l)=>l.slice().sort((x,y)=>String(y.createdAt||"").localeCompare(String(x.createdAt||"")));
+const ITEM=/^\s*\d+\.\s*(.*?)\s*\(كود:\s*([^)]*)\)\s*[×x]\s*(\d+)(?:\s*—\s*اللون:\s*(.*?))?(?:\s*—\s*([\d.]+)\s*ج)?\s*$/;
+
+const EXP={
+ orders:wb=>{const L=byDate(ORDERS);
+  addSheet(wb,"الطلبات",[
+   {h:"رقم الطلب",w:14,t:"code",v:o=>o.id},{h:"التاريخ",w:18,t:"date",v:o=>dt(o.createdAt)},{h:"الحالة",w:16,t:"status",v:o=>ST_AR[o.status]||o.status||""},
+   {h:"الاسم",w:22,v:o=>o.name||""},{h:"التليفون",w:15,t:"code",v:o=>o.phone||""},{h:"الاستلام",w:16,t:"text",v:o=>DL[o.delivery]||o.delivery||""},
+   {h:"العنوان / الفرع",w:30,t:"wrap",v:o=>o.delivery==="delivery"?(o.address||""):(o.branch||"")},{h:"المنطقة",w:14,v:o=>o.area||""},
+   {h:"المنتجات",w:52,t:"wrap",v:o=>o.items||""},{h:"عدد القطع",w:10,t:"num",v:o=>num(o.totalCount)},{h:"الإجمالي (ج)",w:13,t:"num",v:o=>num(o.total)},
+   {h:"المسؤول",w:14,v:o=>o.assignee||""},{h:"ملاحظات العميل",w:28,t:"wrap",v:o=>o.notes||""},{h:"ملاحظة داخلية",w:28,t:"wrap",v:o=>o.adminNote||""}],L,"FF1F4E78");
+  const rows=[];L.forEach(o=>String(o.items||"").split("\n").map(s=>s.trim()).filter(Boolean).forEach(l=>{const m=l.match(ITEM);
+   rows.push(m?{o,name:m[1],code:m[2],q:+m[3],color:m[4]||"",price:m[5]?+m[5]:""}:{o,name:l,code:"",q:"",color:"",price:""})}));
+  addSheet(wb,"الأصناف (للبحث بالكود)",[
+   {h:"رقم الطلب",w:14,t:"code",v:r=>r.o.id},{h:"التاريخ",w:18,t:"date",v:r=>dt(r.o.createdAt)},{h:"الحالة",w:16,t:"status",v:r=>ST_AR[r.o.status]||r.o.status||""},
+   {h:"العميل",w:22,v:r=>r.o.name||""},{h:"كود الصنف",w:14,t:"code",v:r=>r.code},{h:"الصنف",w:44,t:"wrap",v:r=>r.name},{h:"الكمية",w:9,t:"num",v:r=>r.q},
+   {h:"اللون",w:14,v:r=>r.color},{h:"سعر الوحدة",w:12,t:"num",v:r=>r.price},{h:"الإجمالي",w:12,t:"num",v:r=>r.q!==""&&r.price!==""?r.q*r.price:""}],rows,"FF2E7D32");
+ },
+ print:wb=>{addSheet(wb,"طلبات الطباعة",[
+   {h:"رقم الطلب",w:14,t:"code",v:o=>o.id},{h:"التاريخ",w:18,t:"date",v:o=>dt(o.createdAt)},{h:"الحالة",w:16,t:"status",v:o=>ST_AR[o.status]||o.status||""},
+   {h:"الاسم",w:22,v:o=>o.name||""},{h:"التليفون",w:15,t:"code",v:o=>o.phone||""},{h:"اسم الملف",w:32,t:"wrap",v:o=>o.fileName||""},{h:"الملف",w:13,t:"link",v:o=>o.fileUrl||""},
+   {h:"الخدمة",w:16,v:o=>o.type||""},{h:"اللون",w:14,v:o=>o.color==="color"?"ملوّن":o.color==="bw"?"أبيض وأسود":(o.color||"")},{h:"المقاس",w:9,t:"code",v:o=>o.size||""},
+   {h:"الوجه",w:10,v:o=>o.sides==="double"?"وشين":o.sides==="single"?"وش":(o.sides||"")},{h:"النسخ",w:9,t:"num",v:o=>num(o.copies)},{h:"السعر التقديري",w:14,t:"num",v:o=>num(o.estPrice)},
+   {h:"الاستلام",w:16,v:o=>DL[o.delivery]||o.delivery||""},{h:"العنوان / الفرع",w:28,t:"wrap",v:o=>o.delivery==="delivery"?(o.address||""):(o.branch||"")},
+   {h:"ملاحظات العميل",w:28,t:"wrap",v:o=>o.notes||""},{h:"المسؤول",w:14,v:o=>o.assignee||""},{h:"ملاحظة داخلية",w:28,t:"wrap",v:o=>o.adminNote||""}],byDate(PRINT_ORDERS),"FF6A1B9A")},
+ products:wb=>{addSheet(wb,"المنتجات",[
+   {h:"الكود",w:13,t:"code",v:p=>p.code},{h:"الاسم",w:46,t:"wrap",v:p=>p.name||""},{h:"الفئة",w:18,v:p=>catLbl(p.category)},{h:"السعر (ج)",w:12,t:"num",v:p=>num(p.price)},
+   {h:"متاح",w:10,v:p=>p.available==="no"?"لا":"نعم"},{h:"الألوان",w:28,t:"wrap",v:p=>p.colors||""},{h:"الصورة",w:13,t:"link",v:p=>p.image||""}],PRODUCTS.slice().sort((x,y)=>String(x.code).localeCompare(String(y.code),undefined,{numeric:true})),"FFEF6C00")}
+};
+const run=async(k,n)=>{
+ try{await loadX()}catch(e){return toast("مفيش نت لتحميل أداة Excel","bad")}
+ try{const wb=newBook();EXP[k](wb);if(!wb.worksheets[0]||wb.worksheets[0].rowCount<2)return toast("مفيش بيانات للتصدير","bad");await saveBook(wb,n);toast("✅ اتصدّر الملف")}
+ catch(e){toast("❌ فشل التصدير: "+e.message,"bad")}
+};
+[["#orders","orders","orders"],["#printOrders","print","print-orders"],["#products","products","products"]].forEach(([s,k,n])=>{const bar=document.querySelector(s+" .bar");if(!bar)return;const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="⬇️ تصدير Excel";b.onclick=()=>run(k,n);bar.append(b)});
+/* ===== السجل: بحث + تصدير ===== */
+(()=>{const si=document.getElementById("audSearch"),bar=si&&si.parentElement,cnt=document.getElementById("audCount");if(!si)return;
+ const rowsEl=()=>[...document.querySelectorAll("#audBody tr")];
+ const filt=()=>{const q=si.value.trim().toLowerCase();let n=0;rowsEl().forEach(tr=>{const ok=!q||tr.textContent.toLowerCase().includes(q);tr.hidden=!ok;if(ok)n++});cnt.textContent=n+" سجل"};
+ si.addEventListener("input",filt);
+ if(typeof window.glcAudit==="function"){const o=window.glcAudit;window.glcAudit=async function(){const r=await o.apply(this,arguments);filt();return r}}
+ const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="⬇️ تصدير Excel";
+ b.onclick=async()=>{const data=rowsEl().filter(tr=>!tr.hidden).map(tr=>[...tr.children].map(td=>td.textContent));if(!data.length)return toast("مفيش بيانات","bad");
+  try{await loadX()}catch(e){return toast("مفيش نت لتحميل أداة Excel","bad")}
+  const wb=newBook();addSheet(wb,"السجل",[{h:"الوقت",w:18,t:"code",v:r=>r[0]},{h:"المشرف",w:16,v:r=>r[1]},{h:"الإجراء",w:22,v:r=>r[2]},{h:"التفاصيل",w:70,t:"wrap",v:r=>r[3]}],data,"FF455A64");
+  await saveBook(wb,"audit-log");toast("✅ اتصدّر السجل")};
+ bar.append(b)})();
 /* التنبيهات بقت في سكريبت glc-ops (فحص خفيف + صوت + عدّاد) */
 })();
 </script>
