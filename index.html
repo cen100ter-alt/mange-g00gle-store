@@ -1651,7 +1651,7 @@ let F=null,NEXT=null,loadTimer=null;
 const hist=[],redo=[],open={c:true,s:false,p:false,x:false};
 const $v=s=>sec.querySelector(s);
 const bp=()=>BP[mode];
-const guessUrl=()=>{try{if(/^https?:$/.test(location.protocol))return location.origin+location.pathname.replace(/[^\/]*$/,"")}catch(e){}return "https://g00gle-library-store.vercel.app"};
+const guessUrl=()=>{try{if(/^https?:$/.test(location.protocol)&&!/^mange-/i.test(location.hostname))return location.origin+location.pathname.replace(/[^\/]*$/,"")}catch(e){}return "https://g00gle-library-store.vercel.app"};
 const stored=()=>{try{return localStorage.glcStoreUrl}catch(e){return ""}};
 const url=()=>(stored()||guessUrl()).replace(/\/$/,"");
 const clone=()=>JSON.parse(JSON.stringify(SETTINGS||{}));
@@ -2339,10 +2339,6 @@ $1("#waGo").onclick=()=>setTimeout(()=>$1("#waDlg").close(),100);
 $1("#waTpl").oninput=()=>{$1("#waText").value=fill($1("#waTpl").value,cur);link()};
 $1("#waSaveTpl").onclick=async()=>{const s=JSON.parse(JSON.stringify(SETTINGS||{}));s.waTemplates=s.waTemplates||{};s.waTemplates[$1("#waKind").value]=$1("#waTpl").value;
  try{const r=await api("saveSettings",{settings:s});if(r.ok){SETTINGS=s;toast("✅ اتحفظت الرسالة")}else toast("❌ "+(r.error||"محتاج صلاحية مدير"),"bad")}catch(e){toast("❌ "+e.message,"bad")}};
-const oldStatus=updateOrderStatus;
-updateOrderStatus=async function(id,status,type="order"){await oldStatus(id,status,type);const o=find(type,id);
- if(o&&o.status===status&&confirm("تبعت للعميل رسالة واتساب بالحالة الجديدة؟"))openWa(type,id)};
-
 /* ===================== إيصال الطلب ===================== */
 const receipt=(type,id)=>{const o=find(type,id);if(!o)return;
  const row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td></tr>`:"";
