@@ -289,7 +289,7 @@ dialog .btn-row .btn{flex:1}
         <div class="f"><label><input type="checkbox" data-site="theme.heroImgFill" style="width:auto"> املأ المربع كله بالصورة (بدل ما تظهر في النص)</label></div>
         <div class="f"><label>اللون الأساسي</label><input type="color" data-site="theme.primary" value="#6C2BD9"></div>
         <div class="f"><label>اللون الثانوي</label><input type="color" data-site="theme.accent" value="#00D4E0"></div>
-        <div class="f"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-site="theme.dark" style="width:auto"> تفعيل الوضع الداكن</label></div>
+        <div class="f"><small>🌙 الوضع الداكن اتنقل لـ «الثيم والأقسام» (فاتح / داكن / تلقائي).</small></div>
       </div>
     </div>
 
@@ -374,11 +374,16 @@ dialog .btn-row .btn{flex:1}
     <div class="card"><h3>🎭 الثيم</h3><div class="pz" id="pzGrid"></div>
       <div class="g2"><div class="f"><label>الخط</label><select id="thFont"><option value="cairo">Cairo</option><option value="tajawal">Tajawal</option><option value="almarai">Almarai</option><option value="readex">Readex Pro</option><option value="elmessiri">El Messiri (فاخر)</option></select></div>
       <div class="f"><label>شكل الحواف</label><select id="thRad"><option value="sharp">حادة</option><option value="soft">ناعمة</option><option value="round">دائرية</option></select></div>
-      <div class="f"><label>الحركات</label><select id="thAnim"><option value="on">شغالة</option><option value="off">مقفولة</option></select></div></div>
-      <p class="hint">اختيار "مخصص" بيستخدم الألوان من «بيانات الموقع» ← الهوية الأساسية.</p></div>
+      <div class="f"><label>الحركات</label><select id="thAnim"><option value="on">شغالة</option><option value="off">مقفولة</option></select></div>
+      <div class="f"><label>الوضع (فاتح / داكن)</label><select id="thMode"><option value="light">فاتح</option><option value="dark">داكن</option><option value="auto">تلقائي — حسب جهاز الزائر</option></select></div></div>
+      <p class="hint">🎨 اختار ثيم جاهز، أو لوّن بنفسك من «لونك الأساسي/الثانوي». التغيير بيظهر فوراً على المعاينة قبل الحفظ. الثيمات الداكنة (فاخر، ليل داكن) بتبقى داكنة دايماً، والباقي بيتحكم فيه «الوضع».</p></div>
+    <div class="card"><h3>🏷️ عناوين الأقسام</h3><div class="hint">سيب الخانة فاضية لاستخدام العنوان الافتراضي.</div>
+      <div class="g2"><div class="f"><label>«ليه تختارنا» — العنوان الصغير</label><input id="scWhyK" placeholder="مميزاتنا"></div><div class="f"><label>«ليه تختارنا» — العنوان</label><input id="scWhyT" placeholder="ليه تختار مكتبات جوجل؟"></div>
+      <div class="f"><label>الآراء — العنوان الصغير</label><input id="scTestK" placeholder="آراء العملاء"></div><div class="f"><label>الآراء — العنوان</label><input id="scTestT" placeholder="بيقولوا إيه عننا"></div>
+      <div class="f"><label>الأسئلة — العنوان الصغير</label><input id="scFaqK" placeholder="أسئلة شائعة"></div><div class="f"><label>الأسئلة — العنوان</label><input id="scFaqT" placeholder="محتاج مساعدة؟"></div></div></div>
     <div class="card"><h3>🧩 الأقسام</h3>
       <div class="g2"><label><input type="checkbox" data-hide="stats" style="width:auto"> إخفاء شريط الأرقام</label><label><input type="checkbox" data-hide="features" style="width:auto"> إخفاء "ليه تختارنا"</label><label><input type="checkbox" data-hide="testimonials" style="width:auto"> إخفاء الآراء</label><label><input type="checkbox" data-hide="faq" style="width:auto"> إخفاء الأسئلة الشائعة</label></div>
-      <div class="f"><label>شريط الأرقام — سطر لكل رقم: <b>رقم|الوصف</b></label><textarea class="mono" id="stTxt" placeholder="300|منتج متاح"></textarea></div>
+      <div class="f"><label>شريط الأرقام — سطر لكل رقم: <b>رقم|الوصف</b></label><textarea class="mono" id="stTxt" placeholder="300+|منتج متاح"></textarea><div class="hint">تقدر تكتب علامة بعد الرقم، مثلاً <b>300+|منتج متاح</b> أو <b>98%|عملاء راضيين</b>.</div></div>
       <div class="f"><label>المميزات — <b>إيموجي|العنوان|الوصف</b></label><textarea class="mono" id="ftTxt" placeholder="🖨️|طباعة أونلاين|ارفع ملفك واحسب السعر"></textarea><div class="hint">سيبه فاضي لاستخدام المميزات الافتراضية.</div></div>
       <div class="f"><label>آراء العملاء الحقيقية — <b>الاسم|الرأي</b></label><textarea class="mono" id="tsTxt"></textarea><div class="hint">القسم مش بيظهر غير لو كتبت آراء فعلية.</div></div>
       <div class="f"><label>الأسئلة الشائعة — <b>السؤال|الإجابة</b></label><textarea class="mono" id="fqTxt"></textarea><div class="hint">القسم مش بيظهر غير لو كتبت أسئلة.</div></div></div>
@@ -1438,7 +1443,7 @@ textarea.mono{width:100%;min-height:110px;font-family:inherit;border:1px solid v
 .rl{padding:2px 10px;border-radius:20px;font-weight:800;font-size:12px;background:#ede9fe;color:#5b21b6}.rl.staff{background:#e0f2fe;color:#075985}.rl.off{background:#fee2e2;color:#991b1b}
 </style>
 <script id="glc-admin-pro-js">
-const PZ={royal:["ملكي بنفسجي","#6C2BD9","#00D4E0"],emerald:["زمردي","#0E9F6E","#84E1BC"],sunset:["غروب دافئ","#E8590C","#FBBF24"],ocean:["محيط","#0369A1","#22D3EE"],rose:["وردي أنيق","#DB2777","#F9A8D4"],luxury:["فاخر أسود وذهبي","#1F1A0E","#E6C26E"],"":["مخصص (ألوان يدوية)","#888","#ccc"]};
+const PZ={royal:["ملكي بنفسجي","#6C2BD9","#00D4E0"],emerald:["زمردي","#0E9F6E","#84E1BC"],sunset:["غروب دافئ","#E8590C","#FBBF24"],ocean:["محيط","#0369A1","#22D3EE"],rose:["وردي أنيق","#DB2777","#F9A8D4"],luxury:["فاخر أسود وذهبي","#1F1A0E","#E6C26E"],teal:["تركواز هادي","#0F766E","#5EEAD4"],crimson:["أحمر قوي","#DC2626","#FDA4AF"],indigo:["نيلي","#4338CA","#A5B4FC"],forest:["أخضر غابة","#3F6212","#BEF264"],coffee:["قهوة","#92400E","#FCD34D"],midnight:["ليل داكن","#7C3AED","#22D3EE"],graphite:["رمادي عصري","#334155","#38BDF8"],mint:["نعناع فاتح","#059669","#A7F3D0"],"":["مخصص (ألوان يدوية)","#888","#ccc"]};
 let _pz="";
 function glcRole(){
  const ok=ROLE==="owner"?null:["orders","printOrders","account"];
@@ -1448,29 +1453,40 @@ function glcRole(){
 }
 function lines(id,n){return(document.getElementById(id).value||"").split("\n").map(x=>x.trim()).filter(Boolean).map(x=>x.split("|").map(y=>y.trim()))}
 function glcThemeLoad(){
- const s=SETTINGS||{},t=s.theme||{};_pz=t.preset||"";
+ const s=SETTINGS||{},t=s.theme||{};_pz=PZ[t.preset]?t.preset:"";
  const g=document.getElementById("pzGrid");if(!g)return;
+ const el=id=>document.getElementById(id)||{value:"",checked:false};
  g.innerHTML=Object.keys(PZ).map(k=>`<button type="button" data-p="${k}" class="${k===_pz?"on":""}"><i style="background:linear-gradient(135deg,${PZ[k][1]},${PZ[k][2]})"></i>${PZ[k][0]}</button>`).join("");
  g.onclick=e=>{const b=e.target.closest("button");if(!b)return;_pz=b.dataset.p;g.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};
- document.getElementById("thFont").value=t.font||"cairo";document.getElementById("thRad").value=t.radius||"soft";document.getElementById("thAnim").value=t.anim||"on";
- const sh=s.shop||{};document.getElementById("shFee").value=sh.deliveryFee||"";document.getElementById("shFree").value=sh.freeOver||"";
- document.getElementById("stTxt").value=(s.stats||[]).map(x=>x.n+"|"+x.l).join("\n");
- document.getElementById("ftTxt").value=(s.features||[]).map(x=>[x.i,x.t,x.d].join("|")).join("\n");
- document.getElementById("tsTxt").value=(s.testimonials||[]).map(x=>x.n+"|"+x.q).join("\n");
- document.getElementById("fqTxt").value=(s.faq||[]).map(x=>x.q+"|"+x.a).join("\n");
- const hd=(s.sections||{}).hide||[];document.querySelectorAll("[data-hide]").forEach(c=>c.checked=hd.indexOf(c.dataset.hide)>=0);
+ el("thFont").value=t.font||"cairo";el("thRad").value=t.radius||"soft";el("thAnim").value=t.anim||"on";
+ el("thMode").value=t.mode||(t.dark?"dark":"light");
+ const sh=s.shop||{};el("shFee").value=sh.deliveryFee||"";el("shFree").value=sh.freeOver||"";
+ el("stTxt").value=(s.stats||[]).map(x=>(x.n||0)+(x.s||"")+"|"+x.l).join("\n");
+ el("ftTxt").value=(s.features||[]).map(x=>[x.i,x.t,x.d].join("|")).join("\n");
+ el("tsTxt").value=(s.testimonials||[]).map(x=>x.n+"|"+x.q).join("\n");
+ el("fqTxt").value=(s.faq||[]).map(x=>x.q+"|"+x.a).join("\n");
+ const sc=s.sections||{};
+ [["scWhyK","whyKicker"],["scWhyT","whyTitle"],["scTestK","testKicker"],["scTestT","testTitle"],["scFaqK","faqKicker"],["scFaqT","faqTitle"]].forEach(([i,k])=>el(i).value=sc[k]||"");
+ const hd=sc.hide||[];document.querySelectorAll("[data-hide]").forEach(c=>c.checked=hd.indexOf(c.dataset.hide)>=0);
 }
 async function glcThemeSave(){
+ const g=id=>document.getElementById(id)||{value:""};
+ const fee=g("shFee").value,free=g("shFree").value;
+ if((fee!==""&&!(+fee>=0))||(free!==""&&!(+free>=0))){toast("رسوم التوصيل لازم رقم صحيح","bad");return}
  const s=JSON.parse(JSON.stringify(SETTINGS||{}));s.theme=s.theme||{};
- Object.assign(s.theme,{preset:_pz,font:document.getElementById("thFont").value,radius:document.getElementById("thRad").value,anim:document.getElementById("thAnim").value});
+ const mode=g("thMode").value||"light";
+ Object.assign(s.theme,{preset:_pz,font:g("thFont").value,radius:g("thRad").value,anim:g("thAnim").value,mode,dark:mode==="dark"});
  if(_pz&&PZ[_pz]){delete s.theme.primary;delete s.theme.accent}
- s.shop={deliveryFee:+document.getElementById("shFee").value||0,freeOver:+document.getElementById("shFree").value||0};
- s.stats=lines("stTxt").map(a=>({n:+a[0]||0,l:a[1]||""})).filter(x=>x.l);
- s.features=lines("ftTxt").map(a=>({i:a[0],t:a[1],d:a[2]||""})).filter(x=>x.t);
+ s.shop={deliveryFee:+fee||0,freeOver:+free||0};
+ const AR="٠١٢٣٤٥٦٧٨٩",dg=x=>String(x||"").replace(/[٠-٩]/g,c=>AR.indexOf(c));
+ s.stats=lines("stTxt").map(a=>{const m=dg(a[0]).match(/^\s*([\d.,]+)\s*(.*)$/);return{n:m?parseFloat(m[1].replace(/,/g,""))||0:0,s:m?m[2].trim():"",l:a.slice(1).join("|")}}).filter(x=>x.l);
+ s.features=lines("ftTxt").map(a=>({i:a[0],t:a[1],d:a.slice(2).join("|")})).filter(x=>x.t);
  s.testimonials=lines("tsTxt").map(a=>({n:a[0],q:a.slice(1).join("|")})).filter(x=>x.q);
  s.faq=lines("fqTxt").map(a=>({q:a[0],a:a.slice(1).join("|")})).filter(x=>x.a);
- s.sections={hide:[...document.querySelectorAll("[data-hide]")].filter(c=>c.checked).map(c=>c.dataset.hide)};
- try{const r=await api("saveSettings",{settings:s});if(r.ok){SETTINGS=s;toast("✅ اتحفظ — افتح الموقع وحدّث الصفحة")}else toast("❌ "+r.error,"bad")}catch(e){toast("❌ "+e.message,"bad")}
+ const T=x=>String(g(x).value||"").trim().slice(0,120);
+ s.sections=Object.assign({},s.sections,{hide:[...document.querySelectorAll("[data-hide]")].filter(c=>c.checked).map(c=>c.dataset.hide),
+  whyKicker:T("scWhyK"),whyTitle:T("scWhyT"),testKicker:T("scTestK"),testTitle:T("scTestT"),faqKicker:T("scFaqK"),faqTitle:T("scFaqT")});
+ try{const r=await api("saveSettings",{settings:s});if(r.ok){SETTINGS=s;toast("✅ اتحفظ — المعاينة هتتحدّث")}else toast("❌ "+(r.error||""),"bad")}catch(e){toast("❌ "+e.message,"bad")}
 }
 async function glcAdmins(){
  const r=await api("listAdmins");if(!r.ok)return toast("❌ "+r.error,"bad");
@@ -1790,7 +1806,7 @@ const histPane=async()=>{const el=$v("#hList");el.innerHTML="⏳ جاري الت
   el.querySelectorAll("[data-rs]").forEach(b=>b.onclick=async()=>{if(!confirm("ترجّع الإعدادات لنسخة "+b.parentNode.querySelector("b").textContent+"؟"))return;
    try{const x=await api("restoreSettings",{id:+b.dataset.rs});if(!x.ok)return toast("❌ "+(x.error||""),"bad");
     hist.length=redo.length=0;pick=null;await loadSettings();glcThemeLoad();reload();pane();toast("✅ اتسترجعت");histPane()}catch(e){toast("❌ "+e.message,"bad")}})}
- catch(e){el.innerHTML=/غير معروف/.test(e.message)?"محتاج تضيف <b>Patch3.gs</b> على Apps Script عشان النسخ الاحتياطية تشتغل.":esc(e.message)}};
+ catch(e){el.innerHTML=/غير معروف/.test(e.message)?"السيرفر محتاج تحديث: الصق <b>gs_code.txt</b> الجديد في Code.gs وانشر نسخة جديدة.":esc(e.message)}};
 
 /* ================= قائمة تعديلاتي ================= */
 const short=v=>{v=String(v??"");return v.length>50?v.slice(0,50)+"…":v};
@@ -2412,6 +2428,18 @@ glcThemeSave=async function(){
  await oldSave();
  /* نزامن خانات الألوان في «بيانات الموقع» عشان الحفظ من هناك مايرجّعش الألوان القديمة */
  const[a,b]=colors();[["theme.primary",a],["theme.accent",b]].forEach(([k,v])=>{const i=$1(`[data-site="${k}"]`);if(i){i.value=v;i.dataset.auto=i.value}});updateSitePreview()};
+})();
+</script>
+<script id="glc-theme-live">
+/* معاينة الثيم على الموقع الحقيقي جوه المحرر — من غير حفظ */
+(()=>{
+const g=id=>document.getElementById(id);
+const theme=()=>{const mode=(g("thMode")||{}).value||"light",p=(g("thP")||{}).value,ac=(g("thA")||{}).value;
+ return{preset:typeof _pz==="string"?_pz:"",primary:p,accent:ac,font:(g("thFont")||{}).value,radius:(g("thRad")||{}).value,anim:(g("thAnim")||{}).value,mode}};
+let tm=null;
+const send=()=>{clearTimeout(tm);tm=setTimeout(()=>{const t=theme();document.querySelectorAll("#vpWrap iframe").forEach(f=>{try{f.contentWindow.postMessage({glc:"theme-preview",theme:t},"*")}catch(e){}})},120)};
+const hit=e=>{if(e.target.closest&&e.target.closest("#pThm"))setTimeout(send,10)};
+document.addEventListener("input",hit);document.addEventListener("change",hit);document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#pzGrid,[data-pal]"))hit(e)});
 })();
 </script>
 </body>
