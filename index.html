@@ -2502,5 +2502,65 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...H]))}catch(e){}}
   save();redraw()});
  paint()})})();
 </script>
+<script id="glc-customers-admin">
+(()=>{
+const tabs=document.getElementById("tabs"),acc=document.getElementById("account");if(!tabs||!acc)return;
+const full=()=>ROLE==="owner"||ROLE==="dev"||!!window.IS_DEV;
+try{PERM_LIST.push(["messages","💬 العملاء والرسايل"])}catch(e){}
+const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="messages";t.setAttribute("role","tab");t.textContent="💬 العملاء والرسايل";tabs.appendChild(t);
+const s=document.createElement("section");s.id="messages";s.setAttribute("role","tabpanel");s.hidden=true;acc.after(s);
+s.innerHTML=`<div class="card"><h3>✉️ إرسال رسالة</h3>
+<div class="f"><label>لمين؟</label><select id="gmTo"><option value="*">كل العملاء</option><option value="one">عميل واحد</option></select></div>
+<div class="f" id="gmOneW" style="display:none"><label>رقم الموبايل أو الإيميل</label><input id="gmOne" list="gmCust" placeholder="01xxxxxxxxx"><datalist id="gmCust"></datalist></div>
+<div class="f"><label>العنوان</label><input id="gmT" maxlength="100"></div>
+<div class="f"><label>نص الرسالة</label><textarea id="gmB" rows="4" maxlength="1500"></textarea></div>
+<div class="f"><label>كود خصم مرفق (اختياري)</label><select id="gmP"><option value="">— بدون —</option></select></div>
+<button class="btn" id="gmSend">إرسال</button></div>
+<div class="card" id="gmPromoCard"><h3>🏷️ أكواد الخصم</h3>
+<div class="g2"><div class="f"><label>الكود</label><input id="gpC" placeholder="WELCOME10"></div><div class="f"><label>نسبة الخصم %</label><input id="gpP" type="number" min="1" max="90"></div><div class="f"><label>ينتهي في (اختياري)</label><input id="gpE" type="date"></div></div>
+<button class="btn" id="gpSave">حفظ الكود</button><div id="gpList" style="margin-top:10px"></div></div>
+<div class="card" id="gmCustCard"><h3>👥 العملاء المسجّلين <small id="gcN"></small></h3><input id="gcQ" placeholder="بحث بالاسم أو الرقم"><div style="overflow:auto"><table><thead><tr><th>الاسم</th><th>الموبايل</th><th>الإيميل</th><th>التسجيل</th><th></th></tr></thead><tbody id="gcBody"></tbody></table></div></div>
+<div class="card"><h3>📨 آخر الرسايل المبعوتة</h3><div id="gmLog"></div></div>`;
+const $=i=>document.getElementById(i),h=esc;let C=[],P=[];
+const load=async()=>{
+ if(!full()){$("gmPromoCard").style.display=$("gmCustCard").style.display="none";$("gmTo").value="one";$("gmTo").disabled=true;$("gmTo").onchange();}
+ const [m,p,c]=await Promise.all([api("listMessages"),api("listPromos"),full()?api("listCustomers"):Promise.resolve({ok:true,customers:[]})]);
+ P=p.ok?p.promos:[];C=c.ok?c.customers:[];
+ $("gmP").innerHTML='<option value="">— بدون —</option>'+P.filter(x=>x.active!=="no").map(x=>`<option value="${h(x.code)}">${h(x.code)} (${h(x.percent)}%)</option>`).join("");
+ $("gmCust").innerHTML=C.map(x=>`<option value="${h(x.phone||x.email)}">${h(x.name)}</option>`).join("");
+ $("gpList").innerHTML=P.map(x=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #eee"><b dir="ltr">${h(x.code)}</b><span style="flex:1">${h(x.percent)}% ${x.expires?"— حتى "+h(x.expires):""} ${x.active==="no"?"(موقوف)":""}</span><button class="btn ghost" data-pt="${h(x.code)}|${h(x.percent)}|${h(x.expires)}|${x.active==="no"?"yes":"no"}">${x.active==="no"?"تفعيل":"إيقاف"}</button><button class="btn ghost" data-pd="${h(x.code)}">🗑️</button></div>`).join("")||"<p>مفيش أكواد.</p>";
+ draw();
+ $("gmLog").innerHTML=m.ok&&m.messages.length?m.messages.slice(0,30).map(x=>`<div style="border-top:1px solid #eee;padding:6px 0"><b>${h(x.title)}</b> <small>— ${x.to==="*"?"للكل":h(x.to)} • ${h(x.from)} • ${h(String(x.createdAt).slice(0,16).replace("T"," "))}</small>${x.promo?` <span dir="ltr">🏷️ ${h(x.promo)}</span>`:""}<div>${h(x.body)}</div></div>`).join(""):"<p>لسه مفيش رسايل.</p>";
+};
+const draw=()=>{const q=$("gcQ").value.trim().toLowerCase(),l=C.filter(x=>!q||(x.name+x.phone+x.email).toLowerCase().includes(q));$("gcN").textContent="("+C.length+")";
+ $("gcBody").innerHTML=l.slice(0,200).map(x=>`<tr><td>${h(x.name)}</td><td>${h(x.phone)}</td><td>${h(x.email)}</td><td>${h(String(x.createdAt).slice(0,10))}</td><td><button class="btn ghost" data-mt="${h(x.phone||x.email)}">✉️</button></td></tr>`).join("")};
+$("gcQ").oninput=draw;
+$("gmTo").onchange=()=>{$("gmOneW").style.display=$("gmTo").value==="one"?"block":"none"};
+s.addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.mt){$("gmTo").value="one";$("gmTo").onchange();$("gmOne").value=b.dataset.mt;$("gmT").focus();return}
+ if(b.dataset.pt){const[c,p,x,a]=b.dataset.pt.split("|");const r=await api("savePromo",{code:c,percent:p,expires:x,active:a});toast(r.ok?"✅ تم":"❌ "+r.error,r.ok?"ok":"bad");return load()}
+ if(b.dataset.pd){if(!confirm("حذف الكود؟"))return;await api("deletePromo",{code:b.dataset.pd});return load()}
+ if(b.id==="gpSave"){const r=await api("savePromo",{code:$("gpC").value,percent:$("gpP").value,expires:$("gpE").value});toast(r.ok?"✅ اتحفظ":"❌ "+r.error,r.ok?"ok":"bad");if(r.ok){$("gpC").value=$("gpP").value=$("gpE").value=""}return load()}
+ if(b.id==="gmSend"){const one=$("gmTo").value==="one";if(!confirm(one?"إرسال الرسالة للعميل؟":"إرسال الرسالة لكل العملاء؟"))return;
+  const r=await api("sendMessage",{to:one?$("gmOne").value.trim():"*",title:$("gmT").value,body:$("gmB").value,promo:$("gmP").value});
+  toast(r.ok?"✅ اتبعتت":"❌ "+r.error,r.ok?"ok":"bad");if(r.ok){$("gmT").value=$("gmB").value="";load()}}
+});
+tabs.addEventListener("click",e=>{if(e.target.closest('[data-tab="messages"]'))load()});
+/* فلتر الفرع للمدير والمبرمج على الطلبات وطلبات الطباعة (الموظف السيرفر أصلاً بيفلتر له) */
+let BF="";const br=()=>((SETTINGS||{}).branches||[]).map(b=>b.name).filter(Boolean);
+const mkF=id=>{const sec=document.getElementById(id);if(!sec||sec.querySelector(".gxBr"))return;const w=document.createElement("div");w.className="gxBr f";w.style.cssText="margin:8px 0";
+ w.innerHTML='<label>🏪 فلتر الفرع</label><select></select>';sec.insertBefore(w,sec.firstChild);
+ w.querySelector("select").onchange=ev=>{BF=ev.target.value;document.querySelectorAll(".gxBr select").forEach(x=>x.value=BF);renderOrders();renderPrintOrders()}};
+const fillF=()=>{if(!full())return document.querySelectorAll(".gxBr").forEach(x=>x.style.display="none");["orders","printOrders"].forEach(mkF);
+ document.querySelectorAll(".gxBr select").forEach(x=>{x.innerHTML='<option value="">كل الفروع</option>'+br().map(n=>`<option>${h(n)}</option>`).join("")+'<option value="__none">توصيل / بدون فرع</option>';x.value=BF})};
+const f=(o)=>!BF||(BF==="__none"?!o.branch:o.branch===BF);
+const ro=renderOrders;renderOrders=function(){const all=ORDERS;ORDERS=all.filter(f);try{ro()}finally{ORDERS=all}};
+const rp=renderPrintOrders;renderPrintOrders=function(){const all=PRINT_ORDERS;PRINT_ORDERS=all.filter(f);try{rp()}finally{PRINT_ORDERS=all}};
+setInterval(fillF,2500);
+try{glcApplyPerms()}catch(e){}
+})();
+</script>
+
 </body>
 </html>
