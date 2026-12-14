@@ -698,6 +698,10 @@ function viewOrder(id){
 async function updateOrderStatus(id, status, type="order"){
   try{
     const r = await api("updateOrderStatus", { id, status, type });
+    if(r.ok && /^T/i.test(id)){
+      await api("updateOrderStatus", { id, status, type: type==="print"?"order":"print" });
+      await Promise.all([loadOrders(), loadPrintOrders()]);
+    }
     if(r.ok){
       toast("✅ تم تحديث الحالة");
       if(type === "print") await loadPrintOrders();
@@ -2335,7 +2339,10 @@ const TPL={
 const tplOf=k=>((SETTINGS||{}).waTemplates||{})[k]||TPL[k][1];
 const phone=p=>{let d=String(p||"").replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/\D/g,"").replace(/^00/,"");
  if(/^0?1\d{9}$/.test(d))d="20"+d.replace(/^0/,"");return d};
-const find=(type,id)=>(type==="print"?PRINT_ORDERS:ORDERS).find(x=>String(x.id)===String(id));
+const find=(type,id)=>{const by=l=>l.find(x=>String(x.id)===String(id)),o=by(ORDERS),p=by(PRINT_ORDERS);
+ if(!/^T/i.test(id)||!o||!p)return type==="print"?p:o;
+ let items=o.items||"";if(!items.includes("🖨️"))items+="\n🖨️ طباعة: "+(p.fileName||"ملفات مرفقة");
+ return{...p,...o,items,_mix:true}};
 const fill=(t,o)=>{const v={"الاسم":o.name,"رقم_الطلب":o.id,"المنتجات":o.items||o.fileName,"الإجمالي":o.total||o.estPrice,"الفرع":o.branch,"العنوان":[o.address,o.area].filter(Boolean).join(" - ")};
  /* السطر اللي بياناته كلها فاضية بيتشال */
  return t.split("\n").filter(l=>{const m=l.match(/\{[^}]+\}/g);return !m||m.some(x=>String(v[x.slice(1,-1)]??"")!=="")}).join("\n").replace(/\{([^}]+)\}/g,(a,k)=>k in v?String(v[k]??""):a)};
@@ -2358,7 +2365,7 @@ $1("#waSaveTpl").onclick=async()=>{const s=JSON.parse(JSON.stringify(SETTINGS||{
 /* ===================== إيصال الطلب ===================== */
 const receipt=(type,id)=>{const o=find(type,id);if(!o)return;
  const row=(a,b)=>b?`<tr><td>${a}</td><td>${esc(b)}</td></tr>`:"";
- const items=type==="print"?[o.fileName,(o.color==="color"?"ملوّن":"أبيض وأسود")+" - "+(o.size||"A4")+" - "+(o.sides==="double"?"وشين":"وش")+" - "+(o.copies||1)+" نسخة"].filter(Boolean).join("\n"):o.items;
+ const items=type==="print"&&!o._mix?[o.fileName,(o.color==="color"?"ملوّن":"أبيض وأسود")+" - "+(o.size||"A4")+" - "+(o.sides==="double"?"وشين":"وش")+" - "+(o.copies||1)+" نسخة"].filter(Boolean).join("\n"):o.items;
  const html=`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>إيصال ${esc(o.id)}</title><style>@page{margin:6mm}body{font-family:Cairo,Tahoma,sans-serif;max-width:76mm;margin:auto;font-size:12px;color:#000}h2{text-align:center;margin:0 0 6px;font-size:17px}table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}td:first-child{white-space:nowrap;padding-inline-end:8px;font-weight:700}.i{border-block:1px dashed #000;padding:8px 0;margin:8px 0;white-space:pre-wrap}.t{font-size:15px;font-weight:700;text-align:center}</style>
  <h2>${esc((SETTINGS.theme||{}).brand||"مكتبات جوجل")}</h2><table>${row("رقم الطلب",o.id)}${row("التاريخ",o.createdAt?new Date(o.createdAt).toLocaleString("ar-EG"):"")}${row("العميل",o.name)}${row("التليفون",o.phone)}${row("الفرع",o.branch)}${row("العنوان",o.delivery==="delivery"?[o.address,o.area].filter(Boolean).join(" - "):"")}${row("ملاحظات",o.notes)}</table>
  <div class="i">${esc(items||"—")}</div><div class="t">${o.total?"الإجمالي: "+esc(o.total)+" ج":o.estPrice?"السعر التقديري: "+esc(o.estPrice)+" ج":""}</div><p style="text-align:center">شكرًا لتعاملكم معنا</p></html>`;
@@ -2441,6 +2448,59 @@ const send=()=>{clearTimeout(tm);tm=setTimeout(()=>{const t=theme();document.que
 const hit=e=>{if(e.target.closest&&e.target.closest("#pThm"))setTimeout(send,10)};
 document.addEventListener("input",hit);document.addEventListener("change",hit);document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#pzGrid,[data-pal]"))hit(e)});
 })();
+</script>
+<style id="glc-orders-ui">
+tr.is-new td{background:#FFF4D6!important}
+tr.is-new td:first-child{box-shadow:inset -5px 0 #DC2626}
+.tag{display:block;width:max-content;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:800;background:#D1FADF;color:#067647}
+.is-new .tag{background:#DC2626;color:#fff}
+tr.is-hidden{display:none}
+.show-hidden tr.is-hidden{display:table-row;opacity:.5}
+@media (max-width:720px){
+ html,body{overflow-x:hidden}
+ input,select,textarea{font-size:16px!important}
+ #orders .tw,#printOrders .tw{border:0;background:none;overflow:visible}
+ #orders table,#printOrders table{min-width:0;display:block}
+ #orders thead,#printOrders thead{display:none}
+ #oBody,#poBody{display:block}
+ #oBody tr,#poBody tr{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+ #oBody tr.is-hidden,#poBody tr.is-hidden{display:none}
+ .show-hidden #oBody tr.is-hidden,.show-hidden #poBody tr.is-hidden{display:block}
+ #oBody td,#poBody td{display:block;max-width:none!important;border:0;padding:6px 12px;overflow-wrap:anywhere}
+ #oBody td select,#poBody td select{width:100%;max-width:none!important;min-height:44px;margin-top:6px}
+ #oBody .btn,#poBody .btn{min-width:44px;min-height:44px}
+ .act{display:flex;flex-wrap:wrap;gap:6px}
+}
+</style>
+<script id="glc-orders-ux">
+(()=>{const KEY="glc_hidden_orders";let H;try{H=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(e){H=new Set()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...H]))}catch(e){}};
+[["#oBody","#orders","o"],["#poBody","#printOrders","p"]].forEach(([b,sec,k])=>{
+ const body=document.querySelector(b),box=document.querySelector(sec);if(!body||!box)return;
+ const bar=document.createElement("div");bar.className="bulkbar";
+ bar.innerHTML='<button type="button" class="btn sm ghost" data-x="done">🧹 إخفاء المُسلَّم والملغي</button><button type="button" class="btn sm ghost" data-x="show">👁️ عرض المخفي</button><span></span>';
+ box.querySelector(".tw").before(bar);
+ const mo=new MutationObserver(()=>paint());
+ const paint=()=>{mo.disconnect();const rows=[...body.rows],fresh=[];
+  rows.forEach(tr=>{const sel=tr.querySelector("[data-"+k+"-status]");if(!sel)return;const id=sel.getAttribute("data-"+k+"-status"),isNew=sel.value==="new";
+   tr.classList.toggle("is-new",isNew);tr.classList.toggle("is-hidden",H.has(id));tr.dataset.id=id;tr.dataset.st=sel.value;
+   if(!tr.querySelector(".tag")){tr.cells[0].insertAdjacentHTML("beforeend",'<span class="tag">'+(isNew?"🔴 لسه محدش استلمه":"✔ اتستلم")+"</span>");
+    const td=tr.cells[tr.cells.length-1];
+    if(isNew)td.insertAdjacentHTML("afterbegin",'<button type="button" class="btn sm" data-x="take">✋ استلمت الطلب</button> ');
+    td.insertAdjacentHTML("beforeend",' <button type="button" class="btn sm ghost" data-x="hide">'+(H.has(id)?"↩️ رجّعه":"🗑️ إخفاء")+"</button>")}
+   if(isNew)fresh.push(tr)});
+  fresh.reverse().forEach(tr=>body.prepend(tr));
+  bar.querySelector("span").textContent="مستني استلام: "+fresh.length+" | مخفي: "+rows.filter(r=>r.classList.contains("is-hidden")).length;
+  mo.observe(body,{childList:true})};
+ const redraw=()=>(k==="o"?renderOrders:renderPrintOrders)();
+ box.addEventListener("click",e=>{const x=e.target.closest("[data-x]");if(!x)return;const a=x.dataset.x,tr=x.closest("tr");
+  if(a==="take"){const s=tr.querySelector("[data-"+k+"-status]");s.value="contacted";x.disabled=true;s.dispatchEvent(new Event("change",{bubbles:true}));return}
+  if(a==="show"){box.classList.toggle("show-hidden");return}
+  if(a==="hide"){const id=tr.dataset.id;H.has(id)?H.delete(id):H.add(id)}
+  if(a==="done"){if(!confirm("إخفاء كل الطلبات المُسلَّمة والملغية من الجهاز ده؟"))return;
+   [...body.rows].forEach(r=>{if(r.dataset.st==="delivered"||r.dataset.st==="cancelled")H.add(r.dataset.id)})}
+  save();redraw()});
+ paint()})})();
 </script>
 </body>
 </html>
