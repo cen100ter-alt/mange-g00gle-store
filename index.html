@@ -431,6 +431,9 @@ dialog .btn-row .btn{flex:1}
     <select id="f_cat"></select>
     <label for="f_price">السعر (اختياري)</label>
     <input id="f_price" type="number" step="0.01" min="0" placeholder="اتركه فارغ لو السعر عند التواصل">
+    <label for="f_desc">📝 وصف المنتج (اختياري) — بيظهر للعميل في صفحة المنتج</label>
+    <textarea id="f_desc" rows="4" maxlength="1500" placeholder="مثال: دفتر 80 ورقة مسطر، غلاف مقوّى، مناسب للمرحلة الإعدادية...&#10;ممكن تكتب كل مميزة في سطر لوحدها." style="width:100%;resize:vertical;font-family:inherit;line-height:1.7"></textarea>
+    <small id="f_descCnt" style="color:#7a728f;display:block;margin-top:2px"></small>
     <label for="f_colors">🎨 ألوان المنتج (اختياري) — العميل يختار منها وهو بيطلب</label>
     <input id="f_colors" placeholder="أحمر=#e11d48, أزرق=#2563eb, أسود">
     <div id="qcRow" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
@@ -643,6 +646,7 @@ function renderOrders(){
   else if(sortBy === "name") list.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ar"));
   else list.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
 
+  window.GLC_VIEW = window.GLC_VIEW || {}; window.GLC_VIEW.orders = list;
   const body = $("#oBody");
   if(!list.length){
     body.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:#999">لا توجد طلبات</td></tr>`;
@@ -726,6 +730,7 @@ function renderPrintOrders(){
   if(st !== "all") list = list.filter(o => o.status === st);
   list.sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));
 
+  window.GLC_VIEW = window.GLC_VIEW || {}; window.GLC_VIEW.print = list;
   const body = $("#poBody");
   if(!list.length){
     body.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:#999">لا توجد طلبات طباعة</td></tr>`;
@@ -760,6 +765,7 @@ function renderProducts(){
   if(cat !== "all") list = list.filter(p => p.category === cat);
   if(avail !== "all") list = list.filter(p => (p.available||"yes") === avail);
 
+  window.GLC_VIEW = window.GLC_VIEW || {}; window.GLC_VIEW.products = list;
   const body = $("#pBody");
   if(!list.length){
     body.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:#999">لا توجد منتجات</td></tr>`;
@@ -827,7 +833,8 @@ async function saveProduct(e){
     price: $("#f_price").value,
     image: $("#f_img").value.trim(),
     available: $("#f_av").value,
-    colors: $("#f_colors").value.trim()
+    colors: $("#f_colors").value.trim(),
+    description: ($("#f_desc").value||"").trim()
   };
 
   try{
@@ -837,6 +844,12 @@ async function saveProduct(e){
       $("#dlg").close();
       await loadProducts();
       renderAllStats();
+      if(product.description){
+        const back = PRODUCTS.find(x=>String(x.code)===String(code));
+        if(back && !("description" in back) ){
+          setTimeout(()=>alert("⚠️ المنتج اتحفظ لكن السيرفر (Apps Script) مش بيحفظ عمود «الوصف» لسه.\nلازم تضيف عمود description في شيت المنتجات وتعدّل دالة saveProduct/getProducts في Code.gs — ابعتلي الكود وأظبطهولك."),300);
+        }
+      }
     } else {
       toast("❌ " + (r.error || "فشل الحفظ"), "bad");
     }
@@ -1525,7 +1538,9 @@ document.addEventListener("click",e=>{
   if(v.split(/[,،]/).some(x=>x.trim().split("=")[0].trim()===n))return;f().value=(v?v.replace(/[,،\s]+$/,"")+", ":"")+b.dataset.qc;prev()};
  f().addEventListener("input",prev);
  const o=window.openProductDialog;
- window.openProductDialog=function(c){o(c);const p=c?PRODUCTS.find(x=>x.code===c):null;f().value=(p&&p.colors)||"";prev()};
+ window.openProductDialog=function(c){o(c);const p=c?PRODUCTS.find(x=>x.code===c):null;f().value=(p&&p.colors)||"";prev();
+  const d=document.getElementById("f_desc"),k=document.getElementById("f_descCnt");
+  if(d){d.value=(p&&p.description)||"";const u=()=>{k.textContent=d.value.length?d.value.length+" / 1500 حرف":""};d.oninput=u;u()}};
 })();
 </script>
 <script>
@@ -1591,8 +1606,9 @@ const newBook=()=>{const wb=new ExcelJS.Workbook();wb.creator="GLC";wb.created=n
 const byDate=(l)=>l.slice().sort((x,y)=>String(y.createdAt||"").localeCompare(String(x.createdAt||"")));
 const ITEM=/^\s*\d+\.\s*(.*?)\s*\(كود:\s*([^)]*)\)\s*[×x]\s*(\d+)(?:\s*—\s*اللون:\s*(.*?))?(?:\s*—\s*([\d.]+)\s*ج)?\s*$/;
 
+const VIEW=(k,all)=>(window.GLC_VIEW&&window.GLC_VIEW[k])||all;
 const EXP={
- orders:wb=>{const L=byDate(ORDERS);
+ orders:wb=>{const L=byDate(VIEW("orders",ORDERS));
   addSheet(wb,"الطلبات",[
    {h:"رقم الطلب",w:14,t:"code",v:o=>o.id},{h:"التاريخ",w:18,t:"date",v:o=>dt(o.createdAt)},{h:"الحالة",w:16,t:"status",v:o=>ST_AR[o.status]||o.status||""},
    {h:"الاسم",w:22,v:o=>o.name||""},{h:"التليفون",w:15,t:"code",v:o=>o.phone||""},{h:"الاستلام",w:16,t:"text",v:o=>DL[o.delivery]||o.delivery||""},
@@ -1612,14 +1628,14 @@ const EXP={
    {h:"الخدمة",w:16,v:o=>o.type||""},{h:"اللون",w:14,v:o=>o.color==="color"?"ملوّن":o.color==="bw"?"أبيض وأسود":(o.color||"")},{h:"المقاس",w:9,t:"code",v:o=>o.size||""},
    {h:"الوجه",w:10,v:o=>o.sides==="double"?"وشين":o.sides==="single"?"وش":(o.sides||"")},{h:"النسخ",w:9,t:"num",v:o=>num(o.copies)},{h:"السعر التقديري",w:14,t:"num",v:o=>num(o.estPrice)},
    {h:"الاستلام",w:16,v:o=>DL[o.delivery]||o.delivery||""},{h:"العنوان / الفرع",w:28,t:"wrap",v:o=>o.delivery==="delivery"?(o.address||""):(o.branch||"")},
-   {h:"ملاحظات العميل",w:28,t:"wrap",v:o=>o.notes||""},{h:"المسؤول",w:14,v:o=>o.assignee||""},{h:"ملاحظة داخلية",w:28,t:"wrap",v:o=>o.adminNote||""}],byDate(PRINT_ORDERS),"FF6A1B9A")},
+   {h:"ملاحظات العميل",w:28,t:"wrap",v:o=>o.notes||""},{h:"المسؤول",w:14,v:o=>o.assignee||""},{h:"ملاحظة داخلية",w:28,t:"wrap",v:o=>o.adminNote||""}],byDate(VIEW("print",PRINT_ORDERS)),"FF6A1B9A")},
  products:wb=>{addSheet(wb,"المنتجات",[
    {h:"الكود",w:13,t:"code",v:p=>p.code},{h:"الاسم",w:46,t:"wrap",v:p=>p.name||""},{h:"الفئة",w:18,v:p=>catLbl(p.category)},{h:"السعر (ج)",w:12,t:"num",v:p=>num(p.price)},
-   {h:"متاح",w:10,v:p=>p.available==="no"?"لا":"نعم"},{h:"الألوان",w:28,t:"wrap",v:p=>p.colors||""},{h:"الصورة",w:13,t:"link",v:p=>p.image||""}],PRODUCTS.slice().sort((x,y)=>String(x.code).localeCompare(String(y.code),undefined,{numeric:true})),"FFEF6C00")}
+   {h:"متاح",w:10,v:p=>p.available==="no"?"لا":"نعم"},{h:"الألوان",w:28,t:"wrap",v:p=>p.colors||""},{h:"الوصف",w:50,t:"wrap",v:p=>p.description||""},{h:"الصورة",w:13,t:"link",v:p=>p.image||""}],VIEW("products",PRODUCTS).slice().sort((x,y)=>String(x.code).localeCompare(String(y.code),undefined,{numeric:true})),"FFEF6C00")}
 };
 const run=async(k,n)=>{
  try{await loadX()}catch(e){return toast("مفيش نت لتحميل أداة Excel","bad")}
- try{const wb=newBook();EXP[k](wb);if(!wb.worksheets[0]||wb.worksheets[0].rowCount<2)return toast("مفيش بيانات للتصدير","bad");await saveBook(wb,n);toast("✅ اتصدّر الملف")}
+ try{({orders:window.renderOrders,print:window.renderPrintOrders,products:window.renderProducts})[k]?.();const wb=newBook();EXP[k](wb);if(!wb.worksheets[0]||wb.worksheets[0].rowCount<2)return toast("مفيش بيانات للتصدير","bad");await saveBook(wb,n);toast("✅ اتصدّر الملف")}
  catch(e){toast("❌ فشل التصدير: "+e.message,"bad")}
 };
 [["#orders","orders","orders"],["#printOrders","print","print-orders"],["#products","products","products"]].forEach(([s,k,n])=>{const bar=document.querySelector(s+" .bar");if(!bar)return;const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="⬇️ تصدير Excel";b.onclick=()=>run(k,n);bar.append(b)});
@@ -1843,7 +1859,7 @@ const build=()=>{built=true;const S=document.getElementById("site"),T=document.g
  <div data-view="live">
   <div class="vtool"><div class="seg"><button type="button" class="on" data-dev="desk">🖥️ كمبيوتر</button><button type="button" data-dev="tab">📟 تابلت</button><button type="button" data-dev="phone">📱 تليفون</button></div>
    <div class="seg"><button type="button" class="on" data-ed="1">✏️ تعديل</button><button type="button" data-ed="0">👁️ تجربة</button></div>
-   <button class="btn ghost sm" data-a="undo" title="Ctrl+Z">↩️ تراجع</button><button class="btn ghost sm" data-a="redo" title="Ctrl+Y">↪️ إعادة</button>
+   <button class="btn ghost sm" data-a="addblk">➕ سلايد</button><button class="btn ghost sm" data-a="undo" title="Ctrl+Z">↩️ تراجع</button><button class="btn ghost sm" data-a="redo" title="Ctrl+Y">↪️ إعادة</button>
    <span id="vChip" data-s="ok">✅ محفوظ</span>
    <details class="menu"><summary class="btn ghost sm">⋯ المزيد</summary><div>
     <button class="btn sm ghost" data-a="reload">🔄 تحديث المعاينة</button>
@@ -1861,17 +1877,54 @@ const build=()=>{built=true;const S=document.getElementById("site"),T=document.g
  $v("#vU").value=url();$v("#vOpen").href=url();
  sec.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-dev],[data-ed],[data-a]");if(!b)return;const d=b.dataset;
   if(d.go)view(d.go);else if(d.dev)setDevice(d.dev);else if(d.ed)setEditing(d.ed==="1");
-  else if(d.a==="export")exportSettings();else if(d.a==="undo")undo();else if(d.a==="redo")redoF();else if(d.a==="reload")reload();
+  else if(d.a==="addblk")openBlk(null,"home");else if(d.a==="export")exportSettings();else if(d.a==="undo")undo();else if(d.a==="redo")redoF();else if(d.a==="reload")reload();
   else if(d.a==="url"||d.a==="auto"){const v=d.a==="auto"?"":$v("#vU").value.trim();if(v&&!/^https?:\/\//i.test(v))return toast("الرابط لازم يبدأ بـ https://","bad");
    try{v?localStorage.glcStoreUrl=v:localStorage.removeItem("glcStoreUrl")}catch(x){}$v("#vU").value=url();$v("#vOpen").href=url();F&&(F._ok=false);reload()}
   else if(d.a==="wipe")confirm("مسح كل تعديلات الكلام والصور والألوان والأماكن والأقسام؟ (تقدر تتراجع بعدها)")&&save(u=>{u.rules=[];u.imgs=[];u.emo=[];u.styles=[];u.hide=[];u.order=[];pick=null})});
  $v("#vImport").onchange=e=>{const f=e.target.files[0];e.target.value="";f&&importSettings(f)};
  new ResizeObserver(fit).observe($v("#vpWrap"));addEventListener("resize",fit);
  reload()};
+/* ================= سلايدات الصفحات ================= */
+const BPG={home:"الرئيسية",shop:"المتجر",services:"الخدمات",printing:"الطباعة",branches:"الفروع",about:"من نحن"};
+const blkDlg=document.createElement("dialog");blkDlg.style.cssText="border:0;border-radius:18px;padding:0;max-width:560px;width:94vw;max-height:92vh;overflow:auto;direction:rtl";document.body.append(blkDlg);
+const openBlk=(id,page)=>{const b=(U().blocks||[]).find(x=>x.id===id)||{page:page||"home",pos:"bottom",kind:"slide",align:"right"};let img=b.img||"";
+ const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?"selected":""}>${l}</option>`).join("");
+ const L="display:grid;gap:4px;font-weight:700;font-size:13px";
+ blkDlg.innerHTML=`<div style="padding:18px;display:grid;gap:10px"><h3 style="margin:0">${id?"✏️ تعديل السلايد":"➕ سلايد جديد"}</h3>
+ <label style="${L}">الصفحة<select id="gbPg">${opt(BPG,b.page)}</select></label>
+ <label style="${L}">مكانه في الصفحة<select id="gbPos">${opt({bottom:"في آخر الصفحة",top:"في أول الصفحة"},b.pos||"bottom")}</select></label>
+ <label style="${L}">الشكل<select id="gbKind">${opt({slide:"سلايد: صورة خلفية + كلام",text:"كلام بس",image:"صورة بس"},b.kind||"slide")}</select></label>
+ <label style="${L}">العنوان<input id="gbT" maxlength="120" value="${escAttr(b.title||"")}"></label>
+ <label style="${L}">الكلام<textarea id="gbX" rows="4" maxlength="1200">${esc(b.text||"")}</textarea></label>
+ <div style="${L}">الصورة<img id="gbP" style="max-width:100%;max-height:130px;border-radius:10px;object-fit:cover;${img?"":"display:none"}" src="${escAttr(img)}">
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn sm" style="cursor:pointer">📤 ارفع صورة<input type="file" accept="image/*" id="gbF" hidden></label><button type="button" class="btn sm ghost" id="gbNo">🗑️ شيل الصورة</button></div>
+  <input id="gbU" dir="ltr" placeholder="أو الصق رابط https://…" value="${escAttr(/^https?:/.test(img)?img:"")}"></div>
+ <div style="display:flex;gap:8px"><label style="${L};flex:1">نص الزرار (اختياري)<input id="gbB" maxlength="40" value="${escAttr(b.btn||"")}"></label><label style="${L};flex:1">رابط الزرار<input id="gbL" dir="ltr" placeholder="https://… أو #shop" value="${escAttr(b.link||"")}"></label></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="${L}">لون الخلفية<span><input type="color" id="gbBg" value="${/^#[0-9a-f]{6}$/i.test(b.bg||"")?b.bg:"#6d28d9"}"> <label><input type="checkbox" id="gbBgOn" ${b.bg?"checked":""}> استخدم</label></span></label>
+  <label style="${L}">لون الكلام<span><input type="color" id="gbCo" value="${/^#[0-9a-f]{6}$/i.test(b.color||"")?b.color:"#ffffff"}"> <label><input type="checkbox" id="gbCoOn" ${b.color?"checked":""}> استخدم</label></span></label>
+  <label style="${L}">المحاذاة<select id="gbAl">${opt({right:"يمين",center:"وسط",left:"شمال"},b.align||"right")}</select></label></div>
+ <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" id="gbCancel">إلغاء</button><button type="button" class="btn" id="gbSave">💾 حفظ</button></div></div>`;
+ const g=x=>blkDlg.querySelector(x),pv=()=>{const p=g("#gbP");p.src=img;p.style.display=img?"":"none"};
+ g("#gbF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{toast("⏳ جاري رفع الصورة…");const z=await shrinkImg(f,1800),r=await api("uploadImage",{name:f.name,mime:z.mime,data:z.b});if(!r.ok)throw new Error(r.error||"فشل الرفع");img=r.url;g("#gbU").value="";pv();toast("✅ اترفعت")}catch(x){toast("❌ "+x.message,"bad")}};
+ g("#gbU").oninput=e=>{img=e.target.value.trim();pv()};g("#gbNo").onclick=()=>{img="";g("#gbU").value="";pv()};
+ g("#gbCancel").onclick=()=>blkDlg.close();
+ g("#gbSave").onclick=async()=>{const nb={id:b.id||"b"+Date.now().toString(36),page:g("#gbPg").value,pos:g("#gbPos").value,kind:g("#gbKind").value,title:g("#gbT").value.trim(),text:g("#gbX").value.trim(),img,btn:g("#gbB").value.trim(),link:g("#gbL").value.trim(),align:g("#gbAl").value};
+  if(g("#gbBgOn").checked)nb.bg=g("#gbBg").value;if(g("#gbCoOn").checked)nb.color=g("#gbCo").value;
+  if(!nb.title&&!nb.text&&!nb.img)return toast("اكتب عنوان أو كلام أو حط صورة","bad");
+  if(nb.img&&!/^(https?:\/\/|\/)/i.test(nb.img))return toast("رابط الصورة لازم يبدأ بـ https://","bad");
+  if(nb.link&&!/^(https?:\/\/|#|tel:|mailto:|\/)/i.test(nb.link))return toast("رابط الزرار لازم يبدأ بـ https:// أو #","bad");
+  blkDlg.close();
+  await save(u=>{u.blocks=u.blocks||[];const i=u.blocks.findIndex(x=>x.id===nb.id);i>=0?u.blocks[i]=nb:u.blocks.push(nb)});
+  try{const r=await api("getSettings");if(r.ok&&!((r.settings.ui||{}).blocks||[]).some(x=>x.id===nb.id))alert("⚠️ السيرفر (Code.gs) مش بيحفظ «السلايدات» لسه — ابعتلي Code.gs وأظبطهولك.")}catch(e){}};
+ blkDlg.showModal()};
+const blkOp=d=>{if(d.op==="add")return openBlk(null,d.page);if(d.op==="edit")return openBlk(d.id);
+ if(d.op==="del")return confirm("حذف السلايد ده؟")&&save(u=>{u.blocks=(u.blocks||[]).filter(x=>x.id!==d.id)});
+ if(d.op==="up"||d.op==="down")save(u=>{const a=u.blocks||[],i=a.findIndex(x=>x.id===d.id);if(i<0)return;const k=x=>x.page+"|"+(x.pos||"bottom"),st=d.op==="up"?-1:1;let j=i;do{j+=st}while(j>=0&&j<a.length&&k(a[j])!==k(a[i]));if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]})};
 addEventListener("message",e=>{if(!built||!e.data)return;const d=e.data,f=[F,NEXT].find(x=>x&&e.source===x.contentWindow);if(!f)return;
  if(d.glc==="ready")return ready(f);
  if(f!==F)return;
  if(d.glc==="undo")undo();if(d.glc==="redo")redoF();
+ if(d.glc==="blockOp")blkOp(d);
  if(d.glc==="pick"){pick=d;draft={...(d.st||{})};view("live");pane();$v("#vSide").scrollTop=0}
  if(d.glc==="moved"&&pick&&pick.path===d.path){draft={...draft,...d.st};change();pane()}});
 document.addEventListener("keydown",e=>{if(sec.hidden||!(e.ctrlKey||e.metaKey)||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
@@ -2148,7 +2201,7 @@ fetch(API+"?action=status&t="+Date.now()).then(x=>x.json()).then(r=>{if(r&&r.mai
         const z=await shrink(f);
         const up=await api("uploadImage",{ name:p.code+".jpg", mime:z.mime, data:z.data });
         if(!up.ok) throw new Error(up.error||"فشل الرفع");
-        const r=await api("saveProduct",{ product:{ code:p.code, name:p.name, category:p.category, price:p.price, available:p.available, colors:p.colors, image:up.url } });
+        const r=await api("saveProduct",{ product:{ code:p.code, name:p.name, category:p.category, price:p.price, available:p.available, colors:p.colors, description:p.description||"", image:up.url } });
         if(!r.ok) throw new Error(r.error||"فشل الحفظ");
         ok++;
       }catch(e){ fail.push(p.code+": "+e.message); }
@@ -2401,7 +2454,7 @@ $1("#bkGo").onclick=async()=>{if(running)return;const a=$1("#bkAct").value,n=par
  if(!confirm(`هيتعدّل ${jobs.length} منتج`+(needs?`\nمثال: ${ex.name}: ${ex.price||"—"} ← ${price(ex)} ج`:"")+(skip?`\n(${skip} من غير سعر هيتسابوا)`:"")+"\nتكمّل؟"))return;
  running=true;const b=$1("#bkGo");b.disabled=true;const fail=[];
  for(let i=0;i<jobs.length;i++){const p=jobs[i];b.textContent=`⏳ ${i+1} / ${jobs.length}`;
-  const product={code:p.code,name:p.name,category:p.category,price:p.price,image:p.image,available:p.available||"yes",colors:p.colors||""};
+  const product={code:p.code,name:p.name,category:p.category,price:p.price,image:p.image,available:p.available||"yes",colors:p.colors||"",description:p.description||""};
   if(needs)product.price=price(p);else if(a==="cat")product.category=$1("#bkCat").value;else product.available=a;
   try{const r=await api("saveProduct",{product});if(!r.ok)throw 0;picked.delete(String(p.code))}catch(e){fail.push(p.code)}}
  running=false;b.disabled=false;b.textContent="تنفيذ";await loadProducts();renderAllStats();sync();
