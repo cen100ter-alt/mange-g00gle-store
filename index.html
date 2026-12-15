@@ -1682,7 +1682,7 @@ const sec=document.createElement("section");sec.id="visual";sec.setAttribute("ro
 const NAMES={categories:"الفئات",shop:"المتجر",services:"الخدمات",printing:"الطباعة",branches:"الفروع",about:"من نحن"};
 const SIZES={desk:[1280,760],tab:[820,1000],phone:[390,760]};
 const BP={desk:"",tab:"tab",phone:"phone"},DEVN={desk:"الكمبيوتر",tab:"التابلت",phone:"التليفون"};
-let copied=null,mode="desk",pick=null,draft=null,built=false,editing=true;
+let copied=null,mode="desk",pick=null,draft=null,built=false,editing=true,epg="home";
 let F=null,NEXT=null,loadTimer=null;
 const hist=[],redo=[],open={c:true,s:false,p:false,x:false};
 const $v=s=>sec.querySelector(s);
@@ -1699,19 +1699,19 @@ const busy=on=>{const b=$v("#vBusy");if(b)b.hidden=!on};
 const post=(m,f=F)=>{try{f.contentWindow.postMessage(m,"*")}catch(e){}};
 const scrollOf=f=>{try{return f.contentWindow.scrollY||0}catch(e){return 0}};
 const fit=()=>{const w=$v("#vpWrap");if(!w||!w.clientWidth)return; /* مخفي: ماينفعش نقيس */
- const [W,H]=SIZES[mode],pad=mode==="desk"?0:24;
- const k=Math.min(1,(w.clientWidth-pad)/W);
+ const [W,H]=SIZES[mode],pad=mode==="desk"?0:24,bw=mode==="desk"?0:16;
+ const k=Math.min(1,(w.clientWidth-pad)/(W+bw));
  const border=mode==="desk"?"border:0":"border:8px solid #222;border-radius:"+(mode==="phone"?"28px":"20px");
  const full=Math.round(window.innerWidth<=900?H*k:Math.min(H,Math.max(460,innerHeight-150)));
  w.style.height=full+"px";
- [F,NEXT].forEach(f=>{if(!f)return;f.style.cssText=`position:absolute;left:50%;top:${mode==="desk"?0:8}px;margin-left:${-W/2}px;width:${W}px;height:${Math.round((full-(mode==="desk"?0:16))/k)}px;transform:scale(${k});transform-origin:top center;background:#fff;${border};visibility:${f===NEXT&&F?"hidden":"visible"}`})};
+ [F,NEXT].forEach(f=>{if(!f)return;f.style.cssText=`box-sizing:content-box;position:absolute;left:50%;top:${mode==="desk"?0:8}px;margin-left:${-(W+bw)/2}px;width:${W}px;height:${Math.round((full-(mode==="desk"?0:16))/k)}px;transform:scale(${k});transform-origin:top center;background:#fff;${border};visibility:${f===NEXT&&F?"hidden":"visible"}`})};
 const newFrame=()=>{const f=document.createElement("iframe");f.title="معاينة الموقع";return f};
 /* التحديث بيتم في إطار مخفي، والقديم بيفضل ظاهر لحد ما الجديد يجهز */
 const reload=()=>{if(!built)return;clearTimeout(loadTimer);
  if(NEXT&&NEXT!==F)NEXT.remove();
  const f=newFrame();f._y=F&&F._ok?scrollOf(F):0;
  if(!F||!F._ok){F&&F.remove();F=f;NEXT=null;overlay('<div class="vsp"></div>جاري تحميل الموقع…')}else{NEXT=f;busy(true)}
- $v("#vpWrap").append(f);fit();f.src=url()+"/?glcEdit=1&t="+Date.now();
+ $v("#vpWrap").append(f);fit();f.src=url()+"/?glcEdit=1&t="+Date.now()+"#"+epg;
  loadTimer=setTimeout(()=>failed(f),20000)};
 const ready=f=>{clearTimeout(loadTimer);f._ok=true;
  post({glc:"mode",edit:editing},f);post({glc:"device",bp:bp()},f);
@@ -1859,6 +1859,7 @@ const build=()=>{built=true;const S=document.getElementById("site"),T=document.g
  <div data-view="live">
   <div class="vtool"><div class="seg"><button type="button" class="on" data-dev="desk">🖥️ كمبيوتر</button><button type="button" data-dev="tab">📟 تابلت</button><button type="button" data-dev="phone">📱 تليفون</button></div>
    <div class="seg"><button type="button" class="on" data-ed="1">✏️ تعديل</button><button type="button" data-ed="0">👁️ تجربة</button></div>
+   <div class="seg" id="vPg"><button type="button" class="on" data-pg="home">الرئيسية</button><button type="button" data-pg="shop">المتجر</button><button type="button" data-pg="services">الخدمات</button><button type="button" data-pg="printing">الطباعة</button><button type="button" data-pg="branches">الفروع</button><button type="button" data-pg="about">من نحن</button></div>
    <button class="btn ghost sm" data-a="addblk">➕ سلايد</button><button class="btn ghost sm" data-a="undo" title="Ctrl+Z">↩️ تراجع</button><button class="btn ghost sm" data-a="redo" title="Ctrl+Y">↪️ إعادة</button>
    <span id="vChip" data-s="ok">✅ محفوظ</span>
    <details class="menu"><summary class="btn ghost sm">⋯ المزيد</summary><div>
@@ -1875,7 +1876,8 @@ const build=()=>{built=true;const S=document.getElementById("site"),T=document.g
  const data=$v("#pSite");if(S){data.append(...S.childNodes);S.remove()}if(T){$v("#pThm").append(...T.childNodes);T.remove()}
  window.glcSectionNav&&window.glcSectionNav(data);
  $v("#vU").value=url();$v("#vOpen").href=url();
- sec.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-dev],[data-ed],[data-a]");if(!b)return;const d=b.dataset;
+ sec.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-dev],[data-ed],[data-a],[data-pg]");if(!b)return;const d=b.dataset;
+  if(d.pg){epg=d.pg;sec.querySelectorAll("[data-pg]").forEach(x=>x.classList.toggle("on",x.dataset.pg===epg));post({glc:"page",pg:epg});return}
   if(d.go)view(d.go);else if(d.dev)setDevice(d.dev);else if(d.ed)setEditing(d.ed==="1");
   else if(d.a==="addblk")openBlk(null,"home");else if(d.a==="export")exportSettings();else if(d.a==="undo")undo();else if(d.a==="redo")redoF();else if(d.a==="reload")reload();
   else if(d.a==="url"||d.a==="auto"){const v=d.a==="auto"?"":$v("#vU").value.trim();if(v&&!/^https?:\/\//i.test(v))return toast("الرابط لازم يبدأ بـ https://","bad");
@@ -1923,6 +1925,7 @@ const blkOp=d=>{if(d.op==="add")return openBlk(null,d.page);if(d.op==="edit")ret
 addEventListener("message",e=>{if(!built||!e.data)return;const d=e.data,f=[F,NEXT].find(x=>x&&e.source===x.contentWindow);if(!f)return;
  if(d.glc==="ready")return ready(f);
  if(f!==F)return;
+ if(d.glc==="page"){epg=d.pg;sec.querySelectorAll("[data-pg]").forEach(x=>x.classList.toggle("on",x.dataset.pg===epg))}
  if(d.glc==="undo")undo();if(d.glc==="redo")redoF();
  if(d.glc==="blockOp")blkOp(d);
  if(d.glc==="pick"){pick=d;draft={...(d.st||{})};view("live");pane();$v("#vSide").scrollTop=0}
