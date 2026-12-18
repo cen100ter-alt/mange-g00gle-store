@@ -2618,5 +2618,110 @@ try{glcApplyPerms()}catch(e){}
 })();
 </script>
 
+<script id="glc-claim">
+/* مين استلم الطلب + مزامنة سريعة بين الموظفين */
+(()=>{
+const $1=(s,r=document)=>r.querySelector(s);
+const h=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const me=()=>String(CURRENT_USER||"").trim();
+const lists=k=>k==="p"?PRINT_ORDERS:ORDERS;
+const byId=(k,id)=>lists(k).find(o=>String(o.id)===String(id));
+let takeFlag=false;
+
+/* 1) أي تغيير حالة على طلب مالوش مسؤول = الموظف ده هو المسؤول */
+const _api=api;
+/* نسخة احتياطية محلية لاسم المستلم (لو السيرفر مرجعش assignee) */
+const AKEY="glc_assignees";let AM={};try{AM=JSON.parse(localStorage.getItem(AKEY)||"{}")}catch(e){}
+const saveAM=()=>{try{localStorage.setItem(AKEY,JSON.stringify(AM))}catch(e){}};
+const amKey=(k,id)=>k+":"+id;
+const whoOf=(k,o)=>o.assignee||AM[amKey(k,o.id)]||"";
+api=async function(a,d){
+ if(a==="updateOrderStatus"&&d){
+  const k=d.type==="print"?"p":"o";
+  const o=byId(k,d.id)||byId(k==="p"?"o":"p",d.id);
+  const prev=(o&&o.assignee)||AM[amKey(k,d.id)]||"";
+  if(d.status!=="new"){
+   if(prev){d.assignee=prev;if(o)o.assignee=prev}
+   else if(me()){d.assignee=me();d.takenAt=new Date().toISOString();if(o)o.assignee=me()}
+   if(d.assignee){AM[amKey(k,d.id)]=d.assignee;AM[amKey(k==="p"?"o":"p",d.id)]=d.assignee;saveAM()}
+  }
+ }
+ return _api(a,d);
+};
+
+/* 2) زرار «استلمت»: نتأكد الأول من السيرفر إن محدش سبقك */
+document.addEventListener("click",async e=>{
+ const x=e.target.closest('[data-x="take"]');if(!x)return;
+ e.stopImmediatePropagation();e.preventDefault();
+ const tr=x.closest("tr"),sel=tr&&(tr.querySelector("[data-o-status]")||tr.querySelector("[data-p-status]"));if(!sel)return;
+ const k=sel.hasAttribute("data-p-status")?"p":"o",id=tr.dataset.id;
+ x.disabled=true;x.textContent="⏳";
+ try{
+  const r=await api(k==="p"?"getPrintOrders":"getOrders");
+  if(r&&r.ok){
+   const fresh=(r.orders||[]).find(o=>String(o.id)===String(id));
+   if(k==="p")PRINT_ORDERS=r.orders||[];else ORDERS=r.orders||[];
+   if(fresh&&(fresh.status!=="new"||fresh.assignee)){
+    toast("⚠️ الطلب اتستلم بالفعل"+(fresh.assignee?" بواسطة "+fresh.assignee:""),"bad");
+    (k==="p"?renderPrintOrders:renderOrders)();renderAllStats();return}
+  }
+ }catch(err){}
+ const o=byId(k,id);if(o){o.assignee=me();o.status="contacted"}
+ AM[amKey(k,id)]=me();saveAM();
+ sel.value="contacted";
+ sel.dispatchEvent(new Event("change",{bubbles:true}));
+},true);
+
+/* 3) عرض اسم اللي استلم على كل صف */
+const paint=k=>{
+ const body=document.getElementById(k==="p"?"poBody":"oBody");if(!body)return;
+ [...body.rows].forEach(tr=>{
+  const id=tr.dataset.id,tag=tr.querySelector(".tag");if(!id)return;
+  const o=byId(k,id);if(!o)return;
+  if(o.status!=="new"&&o.createdAt){const t=new Date(o.createdAt).getTime();if(t&&Date.now()-t>14*864e5)tr.classList.add("is-hidden")}
+  if(!tag)return;
+  if(o.status==="new"){return}
+  const who=whoOf(k,o),mine=who&&who===me();
+  tag.textContent=who?"✔ استلمه: "+(mine?"أنت ("+who+")":who):"✔ اتستلم";
+  if(who&&!o.assignee)o.assignee=who;
+  tag.style.background=who?(mine?"#D1FADF":"#DDE6FF"):"";
+  tag.style.color=who?(mine?"#067647":"#1E3AE0"):"";
+  const tk=tr.querySelector('[data-x="take"]');tk&&tk.remove();
+ });
+};
+[["oBody","o"],["poBody","p"]].forEach(([id,k])=>{
+ const b=document.getElementById(id);if(!b)return;
+ new MutationObserver(()=>paint(k)).observe(b,{childList:true});
+});
+
+/* 4) مزامنة سريعة: كل 8 ثواني للتبويب المفتوح، وكل 40 للتاني */
+const snap=l=>new Map((l||[]).map(o=>[String(o.id),o.status+"|"+(o.assignee||"")]));
+let busy=false,lastOther=0;
+const sync=async k=>{
+ const r=await api(k==="p"?"getPrintOrders":"getOrders");
+ if(!r||!r.ok)return;const nw=r.orders||[],old=snap(lists(k)),cur=snap(nw);
+ let changed=nw.length!==old.size;
+ nw.forEach(o=>{const p=old.get(String(o.id));if(p!==cur.get(String(o.id))){changed=true;
+  if(p&&o.assignee&&o.assignee!==me()&&!p.endsWith("|"+o.assignee))toast("👤 "+o.assignee+" استلم الطلب "+o.id)}});
+ if(!changed)return;
+ if(k==="p")PRINT_ORDERS=nw;else ORDERS=nw;
+ (k==="p"?renderPrintOrders:renderOrders)();renderAllStats();
+};
+const tick=async()=>{
+ if(busy||document.hidden||!$1("#app")||$1("#app").style.display==="none")return;
+ const a=document.activeElement;if(a&&/SELECT|INPUT|TEXTAREA/.test(a.tagName)&&a.closest("#oBody,#poBody"))return;
+ busy=true;
+ try{
+  const po=document.getElementById("printOrders");
+  const first=po&&!po.hidden?"p":"o",other=first==="p"?"o":"p";
+  await sync(first);
+ }catch(e){}
+ busy=false;
+};
+setTimeout(()=>setInterval(tick,20000),30000);
+setInterval(()=>{paint("o");paint("p")},1500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+})();
+</script>
 </body>
 </html>
