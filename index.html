@@ -2723,5 +2723,153 @@ setInterval(()=>{paint("o");paint("p")},1500);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 })();
 </script>
+<!-- ===== روبوت الصور الناقصة: الصق الكود ده في index.html قبل </body> مباشرة ===== -->
+<style id="glc-robot-css">
+.rb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.rb-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.rb-card.off{opacity:.55}
+.rb-card.err{border-color:var(--bad)}
+.rb-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px}
+.rb-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.rb-imgs button{padding:0;border:3px solid transparent;border-radius:10px;background:var(--bg);cursor:pointer;aspect-ratio:1;overflow:hidden}
+.rb-imgs button.on{border-color:var(--ok)}
+.rb-imgs img{width:100%;height:100%;object-fit:cover;display:block}
+.rb-q{display:flex;gap:6px}
+.rb-st{font-size:12px;color:#7a728f;margin-top:4px;min-height:18px}
+</style>
+<script id="glc-robot">
+(()=>{
+const tabs=document.getElementById("tabs"),acc=document.getElementById("account");if(!tabs||!acc)return;
+try{TAB_PERM.robot="products"}catch(e){}
+const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="robot";t.setAttribute("role","tab");t.textContent="🤖 صور ناقصة";tabs.append(t);
+const s=document.createElement("section");s.id="robot";s.setAttribute("role","tabpanel");s.hidden=true;acc.after(s);
+s.innerHTML=`<div class="card"><h3>⚙️ إعداد الروبوت</h3>
+ <div class="g2"><div class="f"><label>رابط الـ Worker</label><input id="rbUrl" dir="ltr" placeholder="https://اسمك.حسابك.workers.dev"></div>
+ <div class="f"><label>المفتاح السري (SECRET)</label><input id="rbKey" type="password" dir="ltr" autocomplete="off"></div></div>
+ <button class="btn sm" id="rbSave" type="button">حفظ</button> <button class="btn sm ghost" id="rbTest" type="button">اختبار</button> <span id="rbTestOut" style="font-size:13px;font-weight:700"></span>
+ <div class="hint">بيتحفظوا على الجهاز ده بس.</div></div>
+ <div class="card"><h3>🤖 المنتجات اللي من غير صور</h3>
+ <div class="bar"><select id="rbCat"><option value="">كل الفئات</option></select>
+ <select id="rbN" style="max-width:150px"><option value="20">دوّر على 20</option><option value="30" selected>دوّر على 30</option><option value="60">دوّر على 60</option></select>
+ <button class="btn" id="rbRun" type="button">🔍 ابدأ البحث</button><button class="btn ghost" id="rbStop" type="button">⏹ إيقاف</button>
+ <button class="btn ok" id="rbApprove" type="button">💾 اعتمد المختارة</button>
+ <label class="chk" style="margin:0"><input type="checkbox" id="rbNA" style="width:auto"> اظهر غير المتوفر</label></div>
+ <div id="rbCount" style="font-weight:700;margin-bottom:10px"></div><div id="rbGrid" class="rb-grid"></div></div>`;
+const g=i=>document.getElementById(i),grid=g("rbGrid");
+const KEY="glc_robot";
+const cfg=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){return{}}};
+const wurl=()=>String(cfg().url||"").trim().replace(/\/+$/,"");
+const q=(path,p)=>wurl()+path+"?"+new URLSearchParams({...p,k:cfg().key||""});
+const ready=()=>wurl()&&cfg().key;
+let items=[],stop=false,saving=false;
+
+const card=it=>`<div class="rb-card ${it.on?"":"off"} ${it.err?"err":""}" data-code="${escAttr(it.p.code)}">
+<div class="rb-top"><div><b>${esc(it.p.code)}</b> — ${esc(it.p.name)}</div>
+<label class="chk" style="margin:0;white-space:nowrap"><input type="checkbox" data-on ${it.on?"checked":""} style="width:auto"> اعتمد</label></div>
+<div class="rb-imgs">${it.res.slice(0,6).map((r,i)=>`<button type="button" data-pick="${i}" class="${i===it.sel?"on":""}"><img loading="lazy" referrerpolicy="no-referrer" src="${escAttr(r.thumb||r.url)}" alt=""></button>`).join("")||`<div style="grid-column:1/-1;text-align:center;color:#999;padding:20px 0">${it.busy?"⏳ بيدوّر…":it.searched?"مفيش نتايج":"لسه ما اتدوّرش"}</div>`}</div>
+<div class="rb-q"><input data-q value="${escAttr(it.q)}"><button type="button" class="btn sm ghost" data-go title="بحث تاني">🔍</button></div>
+<div class="rb-q" style="margin-top:6px"><label class="btn sm ghost" style="flex:1;cursor:pointer">📤 ارفع صورتك<input type="file" accept="image/*" data-file hidden></label><button type="button" class="btn sm bad" data-na>🚫 غير متوفر</button></div>
+<div class="rb-st">${esc(it.st||"")}</div></div>`;
+const stats=()=>{g("rbCount").textContent=items.length+" منتج من غير صورة — اتدوّر على "+items.filter(i=>i.searched).length+" — مختار للاعتماد "+items.filter(i=>i.on&&i.res.length).length};
+const redraw=it=>{const el=grid.querySelector(`[data-code="${CSS.escape(String(it.p.code))}"]`);if(el)el.outerHTML=card(it);stats()};
+const drawAll=()=>{grid.innerHTML=items.map(card).join("")||"<p>🎉 كل المنتجات ليها صور</p>";stats()};
+const build=()=>{
+ const sel=g("rbCat"),cur=sel.value;
+ sel.innerHTML='<option value="">كل الفئات</option>'+CATS.map(c=>`<option value="${escAttr(c.key)}">${esc(c.label)}</option>`).join("");sel.value=cur;
+ const old=new Map(items.map(i=>[String(i.p.code),i]));
+ items=PRODUCTS.filter(p=>!String(p.image||"").trim()&&(!sel.value||p.category===sel.value)&&(g("rbNA").checked||p.available!=="no"))
+  .map(p=>old.get(String(p.code))||{p,q:String(p.name||""),res:[],sel:0,on:false,st:"",busy:false,err:false,searched:false});
+ if(!cfgShown){g("rbUrl").value=cfg().url||"";g("rbKey").value=cfg().key||"";cfgShown=true}
+ drawAll()};
+let cfgShown=false;
+const markNA=async it=>{
+ if(!confirm("تخلي المنتج "+it.p.code+" غير متوفر؟"))return;
+ const p=it.p;it.err=false;it.st="⏳ بيتحفظ…";redraw(it);
+ try{
+  const r=await api("saveProduct",{product:{code:p.code,name:p.name,category:p.category,price:p.price,image:p.image||"",available:"no",colors:p.colors||"",description:p.description||""}});
+  if(!r.ok)throw new Error(r.error||"فشل الحفظ");
+  items=items.filter(i=>i!==it);drawAll();
+  try{await loadProducts();renderAllStats()}catch(e){}
+  toast("🚫 اتعلّم غير متوفر");
+ }catch(e){it.err=true;it.st="❌ "+e.message;redraw(it)}};
+
+const search=async it=>{
+ it.busy=true;it.err=false;it.st="";it.res=[];it.searched=true;redraw(it);
+ try{
+  const r=await fetch(q("/search",{q:it.q})),j=await r.json();
+  if(!j.ok)throw new Error(j.error||"فشل البحث");
+  it.res=j.results||[];it.sel=0;it.on=it.res.length>0;
+  it.st=it.res.length?"المصدر: "+(j.source==="google"?"Google":"DuckDuckGo"):"مفيش نتايج — غيّر كلمة البحث";
+ }catch(e){it.err=true;it.on=false;it.st="❌ "+(e.message==="Failed to fetch"?"مقدرتش أوصل للـ Worker — راجع الرابط":e.message)}
+ it.busy=false;redraw(it)};
+
+const runBatch=async()=>{
+ if(!ready())return toast("اضبط رابط الروبوت والمفتاح الأول","bad");
+ const todo=items.filter(i=>!i.searched).slice(0,+g("rbN").value||30);
+ if(!todo.length)return toast("كل المنتجات اتدوّر عليها — غيّر الفئة أو اعتمد المختارة");
+ stop=false;let n=0;
+ const w=async()=>{while(n<todo.length&&!stop){await search(todo[n++])}};
+ await Promise.all([w(),w()]);
+ toast(stop?"⏹ اتوقف":"✅ خلص البحث — راجع الصور واعتمد")};
+
+const fetchBlob=async(it)=>{
+ const order=[it.sel,...it.res.map((_,i)=>i).filter(i=>i!==it.sel)];
+ let last="";
+ for(const i of order){
+  try{if(it.res[i].blob)return it.res[i].blob;
+   const r=await fetch(q("/img",{url:it.res[i].url}));if(!r.ok)throw new Error("المصدر رفض ("+r.status+")");return await r.blob()}
+  catch(e){last=e.message}}
+ throw new Error(last||"مفيش صورة اتحمّلت")};
+
+const approve=async()=>{
+ if(saving)return;if(!ready())return toast("اضبط رابط الروبوت والمفتاح الأول","bad");
+ const list=items.filter(i=>i.on&&i.res.length);
+ if(!list.length)return toast("مفيش حاجة مختارة","bad");
+ if(!confirm("هيتحفظ صور "+list.length+" منتج على حسابك. تكمّل؟"))return;
+ saving=true;const b=g("rbApprove");b.disabled=true;let done=0;const ok=new Set();
+ for(let k=0;k<list.length;k++){
+  const it=list[k];b.textContent="⏳ "+(k+1)+" / "+list.length;it.err=false;it.st="⏳ بيتحفظ…";redraw(it);
+  try{
+   const blob=await fetchBlob(it),z=await shrinkImg(blob,1000);
+   const up=await api("uploadImage",{name:it.p.code+".jpg",mime:z.mime,data:z.b});
+   if(!up.ok)throw new Error(up.error||"فشل الرفع");
+   const p=it.p,sv=await api("saveProduct",{product:{code:p.code,name:p.name,category:p.category,price:p.price,available:p.available||"yes",colors:p.colors||"",description:p.description||"",image:up.url}});
+   if(!sv.ok)throw new Error(sv.error||"فشل الحفظ");
+   ok.add(it);done++;
+  }catch(e){it.err=true;it.on=false;it.st="❌ "+e.message;redraw(it)}
+ }
+ saving=false;b.disabled=false;b.textContent="💾 اعتمد المختارة";
+ try{await loadProducts();renderAllStats()}catch(e){}
+ items=items.filter(i=>!ok.has(i));drawAll();
+ toast(done?"✅ اتحفظت صور "+done+" منتج"+(done<list.length?" — والباقي فيه أخطاء":""):"❌ مفيش حاجة اتحفظت",done?"ok":"bad")};
+
+grid.addEventListener("click",e=>{
+ const c=e.target.closest(".rb-card");if(!c)return;const it=items.find(i=>String(i.p.code)===c.dataset.code);if(!it)return;
+ const pk=e.target.closest("[data-pick]");if(pk){it.sel=+pk.dataset.pick;it.on=true;redraw(it);return}
+ if(e.target.closest("[data-na]")){markNA(it);return}
+ if(e.target.closest("[data-go]")){it.q=c.querySelector("[data-q]").value.trim()||it.q;search(it)}});
+grid.addEventListener("change",e=>{
+ const c=e.target.closest(".rb-card");if(!c)return;
+ const it=items.find(i=>String(i.p.code)===c.dataset.code);if(!it)return;
+ if(e.target.matches("[data-on]")){it.on=e.target.checked;redraw(it);return}
+ if(e.target.matches("[data-file]")){
+  const f=e.target.files[0];if(!f)return;
+  if(!/^image\//.test(f.type))return toast("اختار ملف صورة","bad");
+  it.res=it.res.filter(r=>{if(r.blob)URL.revokeObjectURL(r.thumb);return !r.blob});
+  it.res.unshift({blob:f,thumb:URL.createObjectURL(f),url:""});
+  it.sel=0;it.on=true;it.searched=true;it.err=false;it.st="📤 صورتك انت";redraw(it)}});
+grid.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("[data-q]")){e.preventDefault();e.target.closest(".rb-card").querySelector("[data-go]").click()}});
+g("rbSave").onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify({url:g("rbUrl").value.trim(),key:g("rbKey").value.trim()}));toast("✅ اتحفظ")}catch(e){toast("❌ "+e.message,"bad")}};
+g("rbTest").onclick=async()=>{g("rbSave").click();const o=g("rbTestOut");if(!ready()){o.textContent="❌ اكتب الرابط والمفتاح";return}
+ o.textContent="⏳";try{const j=await(await fetch(q("/search",{q:"notebook"}))).json();o.textContent=j.ok?"✅ شغّال ("+(j.source==="google"?"Google":"DuckDuckGo")+" — "+j.results.length+" صور)":"❌ "+j.error}catch(e){o.textContent="❌ مقدرتش أوصل للـ Worker"}};
+g("rbRun").onclick=runBatch;g("rbStop").onclick=()=>{stop=true};g("rbApprove").onclick=approve;g("rbCat").onchange=build;g("rbNA").onchange=build;
+t.addEventListener("click",()=>{
+ document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==s);
+ tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t));build()});
+})();
+</script>
+
+</script>
+
 </body>
 </html>
