@@ -2766,8 +2766,8 @@ let items=[],stop=false,saving=false;
 const card=it=>`<div class="rb-card ${it.on?"":"off"} ${it.err?"err":""}" data-code="${escAttr(it.p.code)}">
 <div class="rb-top"><div><b>${esc(it.p.code)}</b> — ${esc(it.p.name)}</div>
 <label class="chk" style="margin:0;white-space:nowrap"><input type="checkbox" data-on ${it.on?"checked":""} style="width:auto"> اعتمد</label></div>
-<div class="rb-imgs">${it.res.slice(0,6).map((r,i)=>`<button type="button" data-pick="${i}" class="${i===it.sel?"on":""}"><img loading="lazy" referrerpolicy="no-referrer" src="${escAttr(r.thumb||r.url)}" alt=""></button>`).join("")||`<div style="grid-column:1/-1;text-align:center;color:#999;padding:20px 0">${it.busy?"⏳ بيدوّر…":it.searched?"مفيش نتايج":"لسه ما اتدوّرش"}</div>`}</div>
-<div class="rb-q"><input data-q value="${escAttr(it.q)}"><button type="button" class="btn sm ghost" data-go title="بحث تاني">🔍</button></div>
+<div class="rb-imgs">${it.res.slice(it.off,it.off+6).map((r,j)=>{const i=j+it.off;return `<button type="button" data-pick="${i}" class="${i===it.sel?"on":""}"><img loading="lazy" referrerpolicy="no-referrer" src="${escAttr(r.thumb||r.url)}" alt=""></button>`}).join("")||`<div style="grid-column:1/-1;text-align:center;color:#999;padding:20px 0">${it.busy?"⏳ بيدوّر…":it.searched?"مفيش نتايج":"لسه ما اتدوّرش"}</div>`}</div>
+<div class="rb-q"><input data-q value="${escAttr(it.q)}"><button type="button" class="btn sm ghost" data-go title="بحث تاني">🔍</button><button type="button" class="btn sm ghost" data-more title="ست صور تانية">🔄 صور تانية</button></div>
 <div class="rb-q" style="margin-top:6px"><label class="btn sm ghost" style="flex:1;cursor:pointer">📤 ارفع صورتك<input type="file" accept="image/*" data-file hidden></label><button type="button" class="btn sm bad" data-na>🚫 غير متوفر</button></div>
 <div class="rb-st">${esc(it.st||"")}</div></div>`;
 const stats=()=>{g("rbCount").textContent=items.length+" منتج من غير صورة — اتدوّر على "+items.filter(i=>i.searched).length+" — مختار للاعتماد "+items.filter(i=>i.on&&i.res.length).length};
@@ -2778,10 +2778,22 @@ const build=()=>{
  sel.innerHTML='<option value="">كل الفئات</option>'+CATS.map(c=>`<option value="${escAttr(c.key)}">${esc(c.label)}</option>`).join("");sel.value=cur;
  const old=new Map(items.map(i=>[String(i.p.code),i]));
  items=PRODUCTS.filter(p=>!String(p.image||"").trim()&&(!sel.value||p.category===sel.value)&&(g("rbNA").checked||p.available!=="no"))
-  .map(p=>old.get(String(p.code))||{p,q:String(p.name||""),res:[],sel:0,on:false,st:"",busy:false,err:false,searched:false});
+  .map(p=>old.get(String(p.code))||{p,q:String(p.name||""),res:[],sel:0,off:0,page:0,on:false,st:"",busy:false,err:false,searched:false});
  if(!cfgShown){g("rbUrl").value=cfg().url||"";g("rbKey").value=cfg().key||"";cfgShown=true}
  drawAll()};
 let cfgShown=false;
+const more=async it=>{
+ if(!ready())return toast("اضبط رابط الروبوت والمفتاح الأول","bad");
+ if(it.off+6<it.res.length){it.off+=6;redraw(it);return}
+ if(it.busy)return;it.busy=true;it.err=false;it.st="⏳ بيجيب صور أكتر…";redraw(it);
+ try{
+  const j=await(await fetch(q("/search",{q:it.q,page:it.page+1}))).json();
+  if(!j.ok)throw new Error(j.error||"فشل البحث");
+  const seen=new Set(it.res.map(r=>r.url)),add=(j.results||[]).filter(r=>!seen.has(r.url));
+  if(!add.length)it.st="مفيش صور أكتر — جرّب كلمة بحث تانية";
+  else{const start=it.res.length;it.page++;it.res.push(...add);it.off=start;it.st=""}
+ }catch(e){it.err=true;it.st="❌ "+(e.message==="Failed to fetch"?"مقدرتش أوصل للـ Worker":e.message)}
+ it.busy=false;redraw(it)};
 const markNA=async it=>{
  if(!confirm("تخلي المنتج "+it.p.code+" غير متوفر؟"))return;
  const p=it.p;it.err=false;it.st="⏳ بيتحفظ…";redraw(it);
@@ -2794,12 +2806,12 @@ const markNA=async it=>{
  }catch(e){it.err=true;it.st="❌ "+e.message;redraw(it)}};
 
 const search=async it=>{
- it.busy=true;it.err=false;it.st="";it.res=[];it.searched=true;redraw(it);
+ it.busy=true;it.err=false;it.st="";it.res=[];it.off=0;it.page=0;it.searched=true;redraw(it);
  try{
   const r=await fetch(q("/search",{q:it.q})),j=await r.json();
   if(!j.ok)throw new Error(j.error||"فشل البحث");
   it.res=j.results||[];it.sel=0;it.on=it.res.length>0;
-  it.st=it.res.length?"المصدر: "+(j.source==="google"?"Google":"DuckDuckGo"):"مفيش نتايج — غيّر كلمة البحث";
+  it.st=it.res.length?"المصدر: "+String(j.source||"").replace("google","Google").replace("duckduckgo","DuckDuckGo").replace("bing","Bing"):"مفيش نتايج — غيّر كلمة البحث";
  }catch(e){it.err=true;it.on=false;it.st="❌ "+(e.message==="Failed to fetch"?"مقدرتش أوصل للـ Worker — راجع الرابط":e.message)}
  it.busy=false;redraw(it)};
 
@@ -2847,6 +2859,7 @@ grid.addEventListener("click",e=>{
  const c=e.target.closest(".rb-card");if(!c)return;const it=items.find(i=>String(i.p.code)===c.dataset.code);if(!it)return;
  const pk=e.target.closest("[data-pick]");if(pk){it.sel=+pk.dataset.pick;it.on=true;redraw(it);return}
  if(e.target.closest("[data-na]")){markNA(it);return}
+ if(e.target.closest("[data-more]")){more(it);return}
  if(e.target.closest("[data-go]")){it.q=c.querySelector("[data-q]").value.trim()||it.q;search(it)}});
 grid.addEventListener("change",e=>{
  const c=e.target.closest(".rb-card");if(!c)return;
@@ -2857,7 +2870,7 @@ grid.addEventListener("change",e=>{
   if(!/^image\//.test(f.type))return toast("اختار ملف صورة","bad");
   it.res=it.res.filter(r=>{if(r.blob)URL.revokeObjectURL(r.thumb);return !r.blob});
   it.res.unshift({blob:f,thumb:URL.createObjectURL(f),url:""});
-  it.sel=0;it.on=true;it.searched=true;it.err=false;it.st="📤 صورتك انت";redraw(it)}});
+  it.sel=0;it.off=0;it.on=true;it.searched=true;it.err=false;it.st="📤 صورتك انت";redraw(it)}});
 grid.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("[data-q]")){e.preventDefault();e.target.closest(".rb-card").querySelector("[data-go]").click()}});
 g("rbSave").onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify({url:g("rbUrl").value.trim(),key:g("rbKey").value.trim()}));toast("✅ اتحفظ")}catch(e){toast("❌ "+e.message,"bad")}};
 g("rbTest").onclick=async()=>{g("rbSave").click();const o=g("rbTestOut");if(!ready()){o.textContent="❌ اكتب الرابط والمفتاح";return}
@@ -2868,7 +2881,6 @@ t.addEventListener("click",()=>{
  tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t));build()});
 })();
 </script>
-
 </script>
 
 </body>
