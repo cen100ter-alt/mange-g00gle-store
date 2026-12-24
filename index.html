@@ -142,7 +142,113 @@ dialog .btn-row .btn{flex:1}
 #tabs .btn{justify-content:center;min-height:48px;font-size:14px}
 #tabs .btn.on{outline:3px solid var(--v);outline-offset:1px}
 </style>
-<meta name="robots" content="noindex,nofollow"><style>#exportCsv,#exportPrintCsv{display:none!important}</style></head>
+<meta name="robots" content="noindex,nofollow"><style>#exportCsv,#exportPrintCsv{display:none!important}</style><style id="glc-dlg-css">
+/* ===== حوار تعديل المنتج: مرتب في أقسام وبيشتغل كويس على الموبايل ===== */
+dialog#dlg{padding:0;width:min(640px,96vw);max-height:92dvh;overflow:hidden;border:1px solid color-mix(in srgb,var(--lux) 40%,var(--line))}
+dialog#dlg[open]{display:flex;flex-direction:column}
+#dlg .dl-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--bg)}
+#dlg .dl-head h3{margin:0;font-size:17px;font-weight:900}
+#dlg .dl-x{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer;flex-shrink:0}
+#dlg form{display:flex;flex-direction:column;flex:1;min-height:0}
+#dlg .dl-body{flex:1;overflow:auto;padding:6px 20px 16px;overscroll-behavior:contain}
+#dlg .dl-sec{padding:14px 0;border-bottom:1px dashed var(--line)}
+#dlg .dl-sec:last-child{border-bottom:0}
+#dlg .dl-sec h4,#dlg .dl-more summary{margin:0 0 10px;font-size:14px;font-weight:900;color:var(--v);cursor:pointer;list-style:none}
+#dlg .dl-more summary::before{content:"▸ ";transition:transform .2s;display:inline-block}
+#dlg .dl-more[open] summary::before{transform:rotate(90deg)}
+#dlg .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dlg .dl-f{margin-bottom:10px;min-width:0}
+#dlg .dl-f label,#dlg .dl-lite{display:block;margin:0 0 5px;font-weight:800;font-size:13px}
+#dlg .dl-f input,#dlg .dl-f select,#dlg .dl-f textarea,#dlg .dl-imgctl input:not([type=file]){width:100%;min-height:44px}
+#dlg textarea{font-family:inherit;line-height:1.7;resize:vertical}
+#dlg small{display:block;color:#7a728f;font-size:11.5px;margin-top:4px;line-height:1.5}
+#dlg .dl-img{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start}
+#dlg .dl-pv{width:120px;height:120px;border-radius:14px;border:1px dashed var(--line);background:var(--bg);display:grid;place-items:center;overflow:hidden;color:#7a728f;font-size:12px;position:relative}
+#dlg .dl-pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;margin:0;border-radius:0}
+#dlg .dl-pv img[style*="block"] ~ span{display:none}
+#dlg .dl-up{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 6px;cursor:pointer}
+#dlg .dl-lite{margin-top:10px;font-weight:700;color:#5a5270}
+#dlg .dl-imgctl>div p{margin:10px 0 4px;font-size:12.5px;font-weight:800}
+#dlg #qcRow,#dlg #colPrev{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#dlg .dl-foot{display:flex;gap:10px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+#dlg .dl-foot .btn{flex:1;min-height:46px}
+#dlg .dl-foot #saveBtn{flex:2}
+@media (max-width:640px){
+ dialog#dlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;border:0}
+ #dlg .dl-grid{grid-template-columns:1fr}
+ #dlg .dl-img{grid-template-columns:96px 1fr}#dlg .dl-pv{width:96px;height:96px}
+}
+/* تعديل الموقع: أقسام قابلة للطي + زر حفظ ثابت */
+#site .card.acc>h3{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;user-select:none}
+#site .card.acc>h3::after{content:"▾";font-size:15px;color:var(--v);transition:transform .25s}
+#site .card.acc:not(.open)>h3::after{transform:rotate(90deg)}
+#site .card.acc:not(.open)>*:not(h3){display:none!important}
+#site .card.acc.open>h3{margin-bottom:12px}
+#saveSite{position:sticky;bottom:12px;z-index:30;box-shadow:0 12px 30px rgba(var(--v-rgb),.35)}
+[data-nav-id]{display:none}
+</style>
+<style id="glc-studio-css">
+/* ===== استوديو التعديل: شريط أدوات + لوحة بتتقفل وتتفتح ===== */
+html body #visual .st-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:12px}
+html body #visual .st-bar #vChip{margin-inline-start:auto}
+html body #visual .st-main{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px;align-items:start}
+html body #visual.st-collapsed .st-main{grid-template-columns:minmax(0,1fr)}
+html body #visual.st-collapsed #vSide{display:none}
+html body #visual.st-collapsed .st-pt{background:var(--v);color:#fff;border-color:var(--v)}
+html body #visual #vSide{position:sticky;top:8px;max-height:calc(100vh - 24px);overflow:auto;padding:0;border-radius:18px}
+.st-tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:#fff;border-bottom:1px solid var(--line);padding:6px}
+.st-tabs button{border:0;background:none;border-radius:10px;padding:9px 2px;font:800 12px Cairo,sans-serif;color:#586079;cursor:pointer;line-height:1.5}
+.st-tabs button.on{background:var(--v);color:#fff}
+.st-pane{padding:12px}
+.st-kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st-kinds button,.st-more button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px;cursor:pointer;font:800 14px Cairo,sans-serif;color:var(--ink)}
+.st-kinds button:hover,.st-more button:hover{border-color:var(--v);box-shadow:0 0 0 3px #2457F51a}
+.st-kinds button b{font-size:24px}.st-kinds small,.st-more small{font:600 11.5px Cairo,sans-serif;color:#7a728f;line-height:1.5}
+.st-more{display:grid;gap:8px}.st-more button{flex-direction:row;align-items:center;gap:12px}.st-more b{font-size:24px}.st-more span{display:grid;gap:2px}
+.st-row{display:flex;align-items:center;gap:8px;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:#fff}
+.st-row.off{opacity:.55}.st-n{font-weight:800;font-size:13.5px;min-width:0;overflow-wrap:anywhere}.st-n small{font-weight:700;color:#7a728f;font-size:11px;background:var(--bg);border-radius:6px;padding:1px 6px;margin-inline-start:4px}
+.st-ops{display:flex;gap:2px;flex-shrink:0}.st-ops button{border:0;background:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px}.st-ops button:hover{background:var(--bg)}
+.st-vh{margin-bottom:12px}
+#visual #pThm.page{max-width:none}#visual #pThm .g2{grid-template-columns:1fr}#visual #pThm .card{padding:12px;border-radius:14px;margin-bottom:10px}
+#visual #pThm .btn{width:100%}
+dialog.st-dlg{border:0;border-radius:20px;padding:0;width:min(620px,96vw);max-height:92dvh;overflow:hidden;direction:rtl;font-family:inherit}
+dialog.st-dlg[open]{display:flex;flex-direction:column}
+.st-dh{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}.st-dh h3{margin:0;font-size:17px}
+.st-x{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.st-db{flex:1;overflow:auto;padding:16px 20px;display:grid;gap:12px;align-content:start}
+.st-db [hidden]{display:none!important}
+.st-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.st-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st-it{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;display:grid;gap:8px;background:var(--bg)}
+.st-df{display:flex;gap:10px;justify-content:flex-end;padding:12px 20px;border-top:1px solid var(--line)}
+@media (max-width:999px){
+ html body #visual .st-main{grid-template-columns:minmax(0,1fr)}
+ html body #visual #vSide{position:static;max-height:none}
+ .st-g2,.st-g3{grid-template-columns:1fr}
+ dialog.st-dlg{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
+}
+</style>
+<style id="glc-rail-css">
+#navToggle{width:42px;height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;border-radius:12px!important;margin-inline-end:10px}
+html body #app .top{display:flex;align-items:center}
+html body #app .top h2{flex:1;margin:0;min-width:0}
+#tabs .tt{display:none}
+#tabs .ti{font-size:18px;line-height:1;flex-shrink:0}
+#tabs .btn{gap:8px}
+@media (min-width:1000px){
+ html body #app #tabs,html body #app.wrap{transition:width .25s ease,padding .25s ease}
+ html body #app #tabs .tt{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;flex:0 0 auto;min-height:40px;margin-bottom:8px;border:1px solid #ffffff26;border-radius:12px;background:#ffffff0f;color:#BFC8E6;font:800 13px Cairo,sans-serif;cursor:pointer}
+ html body #app #tabs .tt:hover{background:#ffffff1f;color:#fff}
+ body.nav-rail #app.wrap{padding-right:86px!important}
+ body.nav-rail #app #tabs{width:68px;padding:18px 8px}
+ body.nav-rail #app #tabs .tl{display:none}
+ body.nav-rail #app #tabs .tt .tl{display:none}
+ body.nav-rail #app #tabs .btn{justify-content:center;padding:12px 0;position:relative}
+ body.nav-rail #app #tabs .ti{font-size:21px}
+ body.nav-rail #app #tabs .glc-bdg{position:absolute;top:3px;inset-inline-end:3px;margin:0;transform:scale(.8)}
+}
+@media (max-width:999px){body.nav-hidden #app #tabs{display:none!important}}
+</style>
+</head>
 <body>
 <noscript><div style="padding:20px;text-align:center;background:#FEE4E2;color:#7a1a1a;font-weight:700">⚠️ هذه اللوحة تحتاج تفعيل JavaScript</div></noscript>
 
@@ -165,6 +271,7 @@ dialog .btn-row .btn{flex:1}
 <!-- APP -->
 <div id="app" class="wrap">
   <div class="top">
+    <button type="button" class="btn ghost" id="navToggle" aria-label="فتح وقفل القايمة" aria-expanded="true" title="فتح / قفل القايمة">☰</button>
     <h2>📚 لوحة تحكم مكتبات جوجل</h2>
     <div class="actions">
       <button class="btn ghost" id="logout">🚪 خروج</button>
@@ -289,14 +396,13 @@ dialog .btn-row .btn{flex:1}
         <div class="f"><label><input type="checkbox" data-site="theme.heroImgFill" style="width:auto"> املأ المربع كله بالصورة (بدل ما تظهر في النص)</label></div>
         <div class="f"><label>اللون الأساسي</label><input type="color" data-site="theme.primary" value="#6C2BD9"></div>
         <div class="f"><label>اللون الثانوي</label><input type="color" data-site="theme.accent" value="#00D4E0"></div>
-        <div class="f"><small>🌙 الوضع الداكن اتنقل لـ «الثيم والأقسام» (فاتح / داكن / تلقائي).</small></div>
-      </div>
+              </div>
     </div>
 
     <!-- Nav editor -->
     <div class="card">
       <h3>🧭 قائمة التنقل (روابط + أيقونات)</h3>
-      <div class="hint">لكل رابط: الاسم اللي بيظهر، وبيودّي فين (مثال #shop)، والـ id سيبه زي ما هو. لو «بيودّي فين» فاضي الرابط مش هيتحفظ.</div>
+      <div class="hint">لكل رابط: الاسم اللي بيظهر، وبيودّي فين (مثال #shop). لو «بيودّي فين» فاضي الرابط مش هيتحفظ.</div>
       <div id="navEditor"></div>
       <button class="btn ghost" id="navAdd" style="margin-top:8px">➕ رابط جديد</button>
     </div>
@@ -372,7 +478,8 @@ dialog .btn-row .btn{flex:1}
   <!-- ============ ACCOUNT ============ -->
   <section id="themes" role="tabpanel" hidden>
     <div class="card"><h3>🎭 الثيم</h3><div class="pz" id="pzGrid"></div>
-      <div class="g2"><div class="f"><label>الخط</label><select id="thFont"><option value="cairo">Cairo</option><option value="tajawal">Tajawal</option><option value="almarai">Almarai</option><option value="readex">Readex Pro</option><option value="elmessiri">El Messiri (فاخر)</option></select></div>
+      <div class="g2"><div class="f"><label>الخط</label><select id="thFont"><option value="cairo">Cairo</option><option value="tajawal">Tajawal</option><option value="almarai">Almarai</option><option value="readex">Readex Pro</option><option value="elmessiri">El Messiri (فاخر)</option><option value="alexandria">Alexandria</option><option value="plex">IBM Plex Sans Arabic</option><option value="kufi">Noto Kufi Arabic</option><option value="rubik">Rubik</option><option value="changa">Changa</option><option value="mada">Mada</option><option value="baloo">Baloo Bhaijaan 2</option></select></div>
+      <div class="f"><label>خط العناوين</label><select id="thHFont"><option value="">نفس خط الموقع</option><option value="cairo">Cairo</option><option value="tajawal">Tajawal</option><option value="almarai">Almarai</option><option value="readex">Readex Pro</option><option value="elmessiri">El Messiri (فاخر)</option><option value="alexandria">Alexandria</option><option value="plex">IBM Plex Sans Arabic</option><option value="kufi">Noto Kufi Arabic</option><option value="rubik">Rubik</option><option value="changa">Changa</option><option value="mada">Mada</option><option value="baloo">Baloo Bhaijaan 2</option></select></div>
       <div class="f"><label>شكل الحواف</label><select id="thRad"><option value="sharp">حادة</option><option value="soft">ناعمة</option><option value="round">دائرية</option></select></div>
       <div class="f"><label>الحركات</label><select id="thAnim"><option value="on">شغالة</option><option value="off">مقفولة</option></select></div>
       <div class="f"><label>الوضع (فاتح / داكن)</label><select id="thMode"><option value="light">فاتح</option><option value="dark">داكن</option><option value="auto">تلقائي — حسب جهاز الزائر</option></select></div></div>
@@ -421,38 +528,46 @@ dialog .btn-row .btn{flex:1}
 
 <!-- ============ PRODUCT DIALOG ============ -->
 <dialog id="dlg" aria-labelledby="dTitle">
-  <h3 id="dTitle">إضافة / تعديل منتج</h3>
+  <div class="dl-head"><h3 id="dTitle">إضافة / تعديل منتج</h3><button type="button" class="dl-x" id="dlgX" aria-label="إغلاق">✕</button></div>
   <form id="pForm" method="dialog">
-    <label for="f_code">الكود *</label>
-    <input id="f_code" required>
-    <label for="f_name">الاسم *</label>
-    <input id="f_name" required>
-    <label for="f_cat">الفئة *</label>
-    <select id="f_cat"></select>
-    <label for="f_price">السعر (اختياري)</label>
-    <input id="f_price" type="number" step="0.01" min="0" placeholder="اتركه فارغ لو السعر عند التواصل">
-    <label for="f_desc">📝 وصف المنتج (اختياري) — بيظهر للعميل في صفحة المنتج</label>
-    <textarea id="f_desc" rows="4" maxlength="1500" placeholder="مثال: دفتر 80 ورقة مسطر، غلاف مقوّى، مناسب للمرحلة الإعدادية...&#10;ممكن تكتب كل مميزة في سطر لوحدها." style="width:100%;resize:vertical;font-family:inherit;line-height:1.7"></textarea>
-    <small id="f_descCnt" style="color:#7a728f;display:block;margin-top:2px"></small>
-    <label for="f_colors">🎨 ألوان المنتج (اختياري) — العميل يختار منها وهو بيطلب</label>
-    <input id="f_colors" placeholder="أحمر=#e11d48, أزرق=#2563eb, أسود">
-    <div id="qcRow" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
-    <div id="colPrev" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
-    <small style="color:#7a728f;display:block;margin-top:4px">افصل الألوان بفاصلة. كود اللون بعد = اختياري. أو اضغط على لون جاهز. سيبه فاضي لو ملوش ألوان.</small>
-    <label for="f_img">الصورة: رابط أو ارفع من جهازك</label>
-    <input id="f_img" placeholder="https://... أو رابط Google Drive">
-    <input type="file" id="f_file" accept="image/*" style="margin-top:6px">
-    <small id="upS" style="color:#7a728f;display:block;margin-top:4px"></small>
-    <img id="prev" alt="معاينة" style="display:none;width:100px;margin-top:8px;border-radius:10px">
-    <label for="f_av">متوفر؟</label>
-    <select id="f_av">
-      <option value="yes">✅ نعم</option>
-      <option value="no">❌ لا</option>
-    </select>
-    <div class="btn-row">
-      <button type="submit" class="btn">💾 حفظ</button>
-      <button type="button" class="btn ghost" id="cancel">إلغاء</button>
+    <div class="dl-body">
+      <div class="dl-sec">
+        <h4>1 · البيانات الأساسية</h4>
+        <div class="dl-grid">
+          <div class="dl-f"><label for="f_code">كود المنتج *</label><input id="f_code" required autocomplete="off"><small>مفيش مسافات، ومبيتغيرش بعد الحفظ.</small></div>
+          <div class="dl-f"><label for="f_cat">الفئة *</label><select id="f_cat"></select></div>
+        </div>
+        <div class="dl-f"><label for="f_name">اسم المنتج *</label><input id="f_name" required autocomplete="off"></div>
+        <div class="dl-grid">
+          <div class="dl-f"><label for="f_price">السعر (ج.م)</label><input id="f_price" type="number" step="0.01" min="0" inputmode="decimal" placeholder="فاضي = السعر عند التواصل"></div>
+          <div class="dl-f"><label for="f_av">متوفر؟</label><select id="f_av"><option value="yes">✅ نعم</option><option value="no">❌ لا</option></select></div>
+        </div>
+      </div>
+      <div class="dl-sec">
+        <h4>2 · الصورة</h4>
+        <div class="dl-img">
+          <div class="dl-pv"><img id="prev" alt="معاينة" style="display:none"><span>مفيش صورة</span></div>
+          <div class="dl-imgctl">
+            <label class="btn dl-up" for="f_file">📁 ارفع صورة من الجهاز</label>
+            <input type="file" id="f_file" accept="image/*" hidden>
+            <small id="upS"></small>
+            <label for="f_img" class="dl-lite">أو الصق رابط الصورة</label>
+            <input id="f_img" placeholder="https://...">
+          </div>
+        </div>
+      </div>
+      <details class="dl-sec dl-more" id="moreBox">
+        <summary>3 · وصف وألوان (اختياري)</summary>
+        <div class="dl-f"><label for="f_desc">وصف المنتج</label>
+          <textarea id="f_desc" rows="4" maxlength="1500" placeholder="مثال: دفتر 80 ورقة مسطر، غلاف مقوّى&#10;اكتب كل ميزة في سطر"></textarea>
+          <small id="f_descCnt"></small><small>بيظهر للعميل في صفحة المنتج.</small></div>
+        <div class="dl-f"><label for="f_colors">ألوان المنتج</label>
+          <input id="f_colors" placeholder="أحمر=#e11d48, أزرق=#2563eb, أسود">
+          <div id="qcRow"></div><div id="colPrev"></div>
+          <small>اضغط على لون جاهز أو اكتبه، والعميل بيختار منهم وهو بيطلب. سيبه فاضي لو المنتج ملوش ألوان.</small></div>
+      </details>
     </div>
+    <div class="dl-foot"><button type="submit" class="btn" id="saveBtn">💾 حفظ المنتج</button><button type="button" class="btn ghost" id="cancel">إلغاء</button></div>
   </form>
 </dialog>
 
@@ -825,6 +940,9 @@ async function saveProduct(e){
   const code = $("#f_code").value.trim();
   const name = $("#f_name").value.trim();
   if(!code || !name){ toast("الكود والاسم مطلوبان", "bad"); return; }
+  if(/\s/.test(code)){ toast("❌ الكود ميبقاش فيه مسافات", "bad"); return; }
+  if(!$("#f_code").disabled && PRODUCTS.some(x=>String(x.code).trim().toLowerCase()===code.toLowerCase())){ toast("❌ الكود ده مستخدم لمنتج تاني، اختار كود مختلف", "bad"); return; }
+  const sb = $("#saveBtn"); if(sb){ if(sb.disabled) return; sb.disabled = true; sb.textContent = "⏳ جاري الحفظ..."; }
 
   const product = {
     code,
@@ -847,13 +965,14 @@ async function saveProduct(e){
       if(product.description){
         const back = PRODUCTS.find(x=>String(x.code)===String(code));
         if(back && !("description" in back) ){
-          setTimeout(()=>alert("⚠️ المنتج اتحفظ لكن السيرفر (Apps Script) مش بيحفظ عمود «الوصف» لسه.\nلازم تضيف عمود description في شيت المنتجات وتعدّل دالة saveProduct/getProducts في Code.gs — ابعتلي الكود وأظبطهولك."),300);
+          toast("⚠️ المنتج اتحفظ بس الوصف ما اتحفظش: لازم عمود description يتضاف لشيت المنتجات وCode.gs", "bad");
         }
       }
     } else {
       toast("❌ " + (r.error || "فشل الحفظ"), "bad");
     }
   }catch(err){ toast("❌ " + err.message, "bad"); }
+  finally{ const sb = $("#saveBtn"); if(sb){ sb.disabled = false; sb.textContent = "💾 حفظ المنتج"; } }
 }
 
 async function deleteProduct(code){
@@ -1679,12 +1798,13 @@ const saveApi=s=>{own=true;return api("saveSettings",{settings:s,baseV:SETTINGS.
 tabs.querySelectorAll('[data-tab="site"],[data-tab="themes"],[data-tab="uiedit"],[data-tab="visual"]').forEach(b=>b.remove());
 const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="visual";t.setAttribute("role","tab");t.textContent="✏️ تعديل";tabs.prepend(t);
 const sec=document.createElement("section");sec.id="visual";sec.setAttribute("role","tabpanel");sec.hidden=true;document.getElementById("account").after(sec);
-const NAMES={categories:"الفئات",shop:"المتجر",services:"الخدمات",printing:"الطباعة",branches:"الفروع",about:"من نحن"};
+const NAMES={home:"البانر الرئيسي",qk3:"الأزرار السريعة",glcStats:"الأرقام",categories:"التصنيفات",gxFeat:"أحدث المنتجات",gxMore:"روابط الأقسام",ctaSec:"دعوة للشراء",shop:"المنتجات",services:"الخدمات",printing:"الطباعة",glcWhy:"ليه تختارنا",branches:"الفروع",about:"من نحن",glcTest:"آراء العملاء",glcFaq:"أسئلة شائعة"};
 const SIZES={desk:[1280,760],tab:[820,1000],phone:[390,760]};
 const BP={desk:"",tab:"tab",phone:"phone"},DEVN={desk:"الكمبيوتر",tab:"التابلت",phone:"التليفون"};
 let copied=null,mode="desk",pick=null,draft=null,built=false,editing=true,epg="home";
 let F=null,NEXT=null,loadTimer=null;
-const hist=[],redo=[],open={c:true,s:false,p:false,x:false};
+const hist=[],redo=[],open={c:true,s:false,p:false,x:false,t:false,b:false};
+let SEC={pg:"home",list:[],all:[]};
 const $v=s=>sec.querySelector(s);
 const bp=()=>BP[mode];
 const guessUrl=()=>{try{if(/^https?:$/.test(location.protocol)&&!/^mange-/i.test(location.hostname))return location.origin+location.pathname.replace(/[^\/]*$/,"")}catch(e){}return "https://g00gle-library-store.vercel.app"};
@@ -1699,10 +1819,12 @@ const busy=on=>{const b=$v("#vBusy");if(b)b.hidden=!on};
 const post=(m,f=F)=>{try{f.contentWindow.postMessage(m,"*")}catch(e){}};
 const scrollOf=f=>{try{return f.contentWindow.scrollY||0}catch(e){return 0}};
 const fit=()=>{const w=$v("#vpWrap");if(!w||!w.clientWidth)return; /* مخفي: ماينفعش نقيس */
- const [W,H]=SIZES[mode],pad=mode==="desk"?0:24,bw=mode==="desk"?0:16;
+ let [W,H]=SIZES[mode];
+ if(mode==="desk")W=Math.max(W,window.innerWidth); /* نفس عرض شاشتك عشان المعاينة تطابق الموقع */
+ const pad=mode==="desk"?0:24,bw=mode==="desk"?0:16;
  const k=Math.min(1,(w.clientWidth-pad)/(W+bw));
  const border=mode==="desk"?"border:0":"border:8px solid #222;border-radius:"+(mode==="phone"?"28px":"20px");
- const full=Math.round(window.innerWidth<=900?H*k:Math.min(H,Math.max(460,innerHeight-150)));
+ const full=Math.round(window.innerWidth<=900?H*k:mode==="desk"?Math.max(460,innerHeight-90):Math.min(H,Math.max(460,innerHeight-150)));
  w.style.height=full+"px";
  [F,NEXT].forEach(f=>{if(!f)return;f.style.cssText=`box-sizing:content-box;position:absolute;left:50%;top:${mode==="desk"?0:8}px;margin-left:${-(W+bw)/2}px;width:${W}px;height:${Math.round((full-(mode==="desk"?0:16))/k)}px;transform:scale(${k});transform-origin:top center;background:#fff;${border};visibility:${f===NEXT&&F?"hidden":"visible"}`})};
 const newFrame=()=>{const f=document.createElement("iframe");f.title="معاينة الموقع";return f};
@@ -1739,12 +1861,12 @@ const commitSettings=async s=>{const r=await saveApi(s);
  if(r.conflict){await conflict();return false}
  status("❌ الحفظ فشل");toast("❌ "+(r.error||"محتاج صلاحية مدير"),"bad");return false};
 const save=(fn,o={})=>enqueue(async()=>{const s=clone(),u=s.ui=s.ui||{};["rules","hide","imgs","styles"].forEach(k=>u[k]=u[k]||[]);
- u.order=[...(u.order||[]),...Object.keys(NAMES)].filter((x,i,A)=>NAMES[x]&&A.indexOf(x)===i);const before=JSON.stringify(U());fn(u);
+ u.order=(u.order||[]).filter((x,i,A)=>NAMES[x]&&A.indexOf(x)===i);const before=JSON.stringify(U());fn(u);
  if(await commitSettings(s)){hist.push(before);if(hist.length>50)hist.shift();redo.length=0;if(!o.quiet){reload();pane()}}});
 /* كل عنصر ليه مؤقّت لوحده عشان تعديل عنصر مايلغيش حفظ اللي قبله */
 const pending=new Map();
 const flush=()=>[...pending.values()].forEach(p=>p.run());
-const KEYS=["tx","ty","s","r","o","fs","color","bg","hide"];
+const KEYS=["tx","ty","s","r","o","fs","color","bg","hide","ff","fw","ta","lh","pd","bw","bc","sh"];
 const clean=()=>{const inh=pick.inh||{},o={};KEYS.forEach(k=>{const v=draft[k];if(v===undefined||v===""||v===false)return;if(bp()&&inh[k]!==undefined&&inh[k]===v)return;o[k]=v});
  if("tx" in o||"ty" in o){o.tx=draft.tx||0;o.ty=draft.ty||0}return Object.keys(o).length?o:null};
 const change=()=>{const path=pick.path,b=bp(),st=clean(),key=path+"|"+b;post({glc:"style",path,bp:b,st});status("⏳ بيحفظ…");
@@ -1759,7 +1881,7 @@ const redoF=()=>step(redo,hist,"مفيش حاجة للإعادة");
 
 /* ================= لوحة العنصر ================= */
 const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||"");
-const unit=k=>k==="s"||k==="o"?"%":"px";
+const unit=k=>k==="s"||k==="o"||k==="lh"?"%":"px";
 const rng=(k,label,min,max,val)=>{val=Number.isFinite(+val)?+val:(k==="s"||k==="o"?100:0);return `<div class="rg"><label>${label}<b data-o="${k}">${val>=999?"دائري":val+unit(k)}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" value="${val}"></div>`};
 const grp=(id,title,body)=>`<details class="grp" data-g="${id}" ${open[id]?"open":""}><summary>${title}</summary><div>${body}</div></details>`;
 const colorRow=(k,label,fallback)=>{const cur=(pick.cur||{})[k];return `<div class="row"><label class="chk" style="margin:0;flex:1">${label}<input type="color" data-c="${k}" style="width:52px;height:34px;padding:2px;margin-inline-start:auto" value="${hexOk(draft[k])?draft[k]:hexOk(cur)?cur:fallback}"></label><button class="btn sm ghost" data-cx="${k}">الأصلي</button></div>`};
@@ -1774,6 +1896,13 @@ const contentHtml=u=>{
   ${pick.count>1?`<label class="chk"><input type="checkbox" id="vAll"> غيّره في كل الأماكن (${+pick.count})</label>`:""}
   <div class="row"><button class="btn sm" id="vApply">💾 حفظ الكلام</button><button class="btn sm ghost" id="vDel">🗑️ حذف</button>${(u.rules||[]).some(r=>r.to===text)?'<button class="btn sm ghost" id="vUndo">رجّع الأصلي</button>':""}</div>
   <div class="row">${emo.map(e=>`<button type="button" class="btn sm ghost" data-emochip="${e}">صورة بدل ${e}</button>`).join("")}<button type="button" class="btn sm ghost" id="vEmoAll">🖼️ صورة بدل الكلام</button><input type="file" accept="image/*" id="vEmoImg" hidden></div>`};
+const FNT={cairo:"Cairo",tajawal:"Tajawal",almarai:"Almarai",readex:"Readex Pro",elmessiri:"El Messiri",alexandria:"Alexandria",plex:"IBM Plex Sans Arabic",kufi:"Noto Kufi Arabic",rubik:"Rubik",changa:"Changa",mada:"Mada",baloo:"Baloo Bhaijaan 2"};
+const optS=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?"selected":""}>${l}</option>`).join("");
+const typoHtml=()=>{const cur=pick.cur||{},ta=draft.ta||cur.ta;
+ return grp("t","🔤 الخط والنص",`<div class="rg"><label>نوع الخط</label><select data-sel="ff">${optS({"":"زي باقي الموقع",...FNT},draft.ff||"")}</select></div>
+  <div class="rg"><label>سُمك الخط</label><select data-sel="fw">${optS({"":"الأصلي",300:"خفيف",400:"عادي",500:"متوسط",600:"شبه عريض",700:"عريض",900:"ثقيل"},draft.fw||"")}</select></div>
+  <div class="row" style="margin-top:10px"><span style="font-size:12.5px;font-weight:700">المحاذاة</span><span class="seg" style="margin-inline-start:auto"><button type="button" data-ta="right" class="${ta==="right"?"on":""}">يمين</button><button type="button" data-ta="center" class="${ta==="center"?"on":""}">وسط</button><button type="button" data-ta="left" class="${ta==="left"?"on":""}">شمال</button></span></div>${rng("lh","ارتفاع السطر",100,260,draft.lh??cur.lh)}`)
+ +grp("b","🧱 الحدود والظل والمسافات",`${rng("pd","مسافة داخلية",0,80,draft.pd??cur.pd)}${rng("bw","سُمك الإطار",0,10,draft.bw??cur.bw)}${colorRow("bc","لون الإطار","#cbd5e1")}<div class="rg"><label>الظل</label><select data-sel="sh">${optS({"":"من غير",s:"خفيف",m:"متوسط",l:"قوي"},draft.sh||"")}</select></div>`)};
 const pane=()=>{const p=$v("#pEl");if(!p)return;const u=U(),hid=(u.hide||[]).filter(x=>NAMES[x]);let h="";
  if(!pick)h=`<div class="vempty"><div style="font-size:38px">👆</div><b>اضغط على أي حاجة في الموقع</b>وهتظهر أدوات تعديلها هنا<ol><li>اضغط على نص أو صورة أو زرار</li><li>غيّر الكلام أو الشكل، أو اسحبه</li><li>الشكل والمكان بيتحفظوا لوحدهم، والكلام بزرار الحفظ</li></ol></div>`;
  else{const hasP=pick.product&&(typeof PRODUCTS!=="undefined"?PRODUCTS:[]).some(x=>String(x.code)===String(pick.product)),nm=NAMES[pick.section],inhHide=bp()&&pick.inh&&pick.inh.hide,cur=pick.cur||{};
@@ -1781,8 +1910,9 @@ const pane=()=>{const p=$v("#pEl");if(!p)return;const u=U(),hid=(u.hide||[]).fil
   h+=`<div class="note">${bp()?`التعديل هنا على <b>${DEVN[mode]}</b> بس.`:"التعديل هنا بيظهر على <b>كل الأجهزة</b>."}</div>`;
   h+=grp("c",pick.img!==undefined?"🖼️ الصورة":"✏️ الكلام",contentHtml(u));
   h+=grp("s","🎨 الألوان والشكل",colorRow("color","لون الكلام","#000000")+colorRow("bg","لون الخلفية","#ffffff")+rng("fs","حجم الخط",8,90,draft.fs??cur.fs)+rng("r","استدارة الحواف",0,100,draft.r??cur.r)+`<div class="row"><button class="btn sm ghost" id="vRound">⭕ خليه دائري</button><button class="btn sm ghost" id="vCopy">📋 انسخ الشكل</button>${copied?'<button class="btn sm ghost" id="vPaste">📌 الصق الشكل</button>':""}</div>`+rng("o","الوضوح",5,100,draft.o??cur.o));
+  h+=typoHtml();
   h+=grp("p","↔️ المكان والحجم",`${pick.fixed?'<div class="note">عنصر ثابت على الشاشة: اسحبه لأي مكان (Alt يلغي اللزق في الحواف).</div>':""}${rng("tx","يمين / شمال",-900,900,draft.tx||0)}${rng("ty","فوق / تحت",-900,900,draft.ty||0)}${rng("s","الحجم",20,300,draft.s||100)}<div class="row"><button class="btn sm ghost" id="vPos">↺ رجّع مكانه وحجمه</button></div>`);
-  h+=`<label class="chk" style="margin:0 4px 10px"><input type="checkbox" id="vHide" ${draft.hide||inhHide?"checked":""} ${inhHide?"disabled":""}> 🙈 إخفاء العنصر ${bp()?"على "+DEVN[mode]:""}</label>`;
+  h+=`<label class="chk" style="margin:0 4px 10px"><input type="checkbox" id="vHide" ${draft.hide||inhHide?"checked":""} ${inhHide?"disabled":""}> 🗑️ احذف العنصر من الموقع ${bp()?"على "+DEVN[mode]:""} <small style="font-weight:600;color:#7a728f">(بترجّعه من «تعديلاتي»)</small></label>`;
   if(nm)h+=grp("x",`📐 قسم «${nm}» كله`,`<div class="row" style="margin:0"><button class="btn sm ghost" data-mv="-1">⬆️ طلّعه</button><button class="btn sm ghost" data-mv="1">⬇️ نزّله</button><button class="btn sm ghost" data-mv="h">🙈 اخفيه</button></div>`)}
  if(hid.length)h+=`<div class="note"><b>أقسام مخفية — اضغط لإظهارها:</b><div class="row">${hid.map(x=>`<button class="btn sm ghost" data-show="${x}">👁️ ${NAMES[x]}</button>`).join("")}</div></div>`;
  p.innerHTML=h;const g=x=>p.querySelector(x);
@@ -1806,6 +1936,8 @@ const pane=()=>{const p=$v("#pEl");if(!p)return;const u=U(),hid=(u.hide||[]).fil
  g("#vEmoAll")&&(g("#vEmoAll").onclick=()=>{emoFrom=null;g("#vEmoImg").click()});
  g("#vEmoImg")&&(g("#vEmoImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;const from=emoFrom||sel.text;try{const to=await upload(f,512);save(u=>{u.emo=u.emo||[];const x=u.emo.find(y=>y.from===from);x?x.to=to:u.emo.push({from,to});same()})}catch(x){toast("❌ "+x.message,"bad")}});
  g("#vEmoUndo")&&(g("#vEmoUndo").onclick=()=>save(u=>{u.emo=(u.emo||[]).filter(r=>r.to!==sel.img);same()}));
+ p.querySelectorAll("select[data-sel]").forEach(s=>s.onchange=()=>{const k=s.dataset.sel,v=s.value;if(v==="")delete draft[k];else draft[k]=k==="fw"?+v:v;change()});
+ p.querySelectorAll("[data-ta]").forEach(b=>b.onclick=()=>{draft.ta=b.dataset.ta;change();pane()});
  g("#vParent").onclick=()=>post({glc:"parent"});
  g("#vClose").onclick=()=>{pick=null;pane()};
  g("#vProd")&&(g("#vProd").onclick=()=>{const dl=document.getElementById("dlg");dl.addEventListener("close",()=>setTimeout(reload,1500),{once:true});openProductDialog(String(sel.product))});
@@ -1834,7 +1966,7 @@ const minePane=()=>{const u=U(),el=$v("#mList"),items=[];
  (u.rules||[]).forEach(r=>items.push(["rules",r,`✏️ «${esc(short(r.from))}» ← «${esc(short(r.to)||"(محذوف)")}»`]));
  (u.imgs||[]).forEach(r=>items.push(["imgs",r,`🖼️ صورة اتغيّرت <img src="${escAttr(r.to)}" style="height:32px;vertical-align:middle;border-radius:6px">`]));
  (u.emo||[]).forEach(r=>items.push(["emo",r,`😀 صورة بدل ${esc(r.from)}`]));
- (u.styles||[]).forEach(r=>{const w=[];if(r.color||r.bg)w.push("الألوان");if(r.tx!==undefined||r.s)w.push("المكان/الحجم");if(r.fs)w.push("حجم الخط");if(r.hide)w.push("إخفاء");if(r.r!==undefined||r.o!==undefined)w.push("الشكل");
+ (u.styles||[]).forEach(r=>{const w=[];if(r.color||r.bg)w.push("الألوان");if(r.tx!==undefined||r.s)w.push("المكان/الحجم");if(r.fs)w.push("حجم الخط");if(r.ff||r.fw||r.ta||r.lh)w.push("الخط والنص");if(r.pd!==undefined||r.bw||r.sh)w.push("الحدود والظل");if(r.hide)w.push("إخفاء");if(r.r!==undefined||r.o!==undefined)w.push("الشكل");
   items.push(["styles",r,`🎨 ${w.join("، ")||"شكل"} لعنصر <small>(${r.bp?DEVN[r.bp]:"كل الأجهزة"})</small><br><small dir="ltr" style="color:#7a728f">${esc(short(r.sel))}</small>`])});
  (u.hide||[]).filter(x=>NAMES[x]).forEach(x=>items.push(["hide",x,`🙈 قسم «${NAMES[x]}» مخفي`]));
  el.innerHTML=items.length?items.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:6px"><span style="font-size:13px;min-width:0;overflow-wrap:anywhere">${x[2]}</span><button type="button" class="btn sm ghost" data-rm="${i}">🗑️ امسح</button></div>`).join(""):"لسه مفيش تعديلات.";
@@ -1854,81 +1986,152 @@ const view=v=>{sec.querySelectorAll("[data-view]").forEach(x=>x.hidden=x.dataset
  if(v==="hist")histPane();if(v==="mine")minePane();if(v==="theme")glcThemeLoad();if(v==="live")fit()};
 const setDevice=m=>{flush();mode=m;sec.querySelectorAll("[data-dev]").forEach(x=>x.classList.toggle("on",x.dataset.dev===m));pick=null;draft=null;[F,NEXT].forEach(f=>f&&post({glc:"device",bp:bp()},f));pane();fit()};
 const setEditing=v=>{editing=v;sec.querySelectorAll("[data-ed]").forEach(x=>x.classList.toggle("on",(x.dataset.ed==="1")===v));post({glc:"mode",edit:v})};
+const ptab=n=>{sec.querySelectorAll("[data-pt]").forEach(b=>b.classList.toggle("on",b.dataset.pt===n));sec.querySelectorAll("[data-pane]").forEach(x=>x.hidden=x.dataset.pane!==n);if(n==="pg")pagePane();if(n==="ds")try{glcThemeLoad()}catch(e){}};
+const panelToggle=()=>{sec.classList.toggle("st-collapsed");try{localStorage.glcPanel=sec.classList.contains("st-collapsed")?"0":"1"}catch(e){}requestAnimationFrame(()=>{fit();setTimeout(fit,280)})};
 const build=()=>{built=true;const S=document.getElementById("site"),T=document.getElementById("themes");
- sec.innerHTML=`<nav class="vnav"><button type="button" class="on" data-go="live">🖱️ تعديل على الموقع</button><button type="button" data-go="data">📋 بيانات الموقع</button><button type="button" data-go="theme">🎨 الثيم والأقسام</button><button type="button" data-go="mine">📝 تعديلاتي</button><button type="button" data-go="hist">🕘 النسخ السابقة</button></nav>
- <div data-view="live">
-  <div class="vtool"><div class="seg"><button type="button" class="on" data-dev="desk">🖥️ كمبيوتر</button><button type="button" data-dev="tab">📟 تابلت</button><button type="button" data-dev="phone">📱 تليفون</button></div>
+ sec.innerHTML=`<div data-view="live">
+  <div class="st-bar">
+   <button type="button" class="btn sm ghost st-pt" data-a="panel" title="فتح / قفل لوحة الأدوات">◧ اللوحة</button>
+   <div class="seg"><button type="button" class="on" data-dev="desk">🖥️ كمبيوتر</button><button type="button" data-dev="tab">📟 تابلت</button><button type="button" data-dev="phone">📱 تليفون</button></div>
    <div class="seg"><button type="button" class="on" data-ed="1">✏️ تعديل</button><button type="button" data-ed="0">👁️ تجربة</button></div>
    <div class="seg" id="vPg"><button type="button" class="on" data-pg="home">الرئيسية</button><button type="button" data-pg="shop">المتجر</button><button type="button" data-pg="services">الخدمات</button><button type="button" data-pg="printing">الطباعة</button><button type="button" data-pg="branches">الفروع</button><button type="button" data-pg="about">من نحن</button></div>
-   <button class="btn ghost sm" data-a="addblk">➕ سلايد</button><button class="btn ghost sm" data-a="undo" title="Ctrl+Z">↩️ تراجع</button><button class="btn ghost sm" data-a="redo" title="Ctrl+Y">↪️ إعادة</button>
+   <button class="btn ghost sm" data-a="undo" title="Ctrl+Z">↩️ تراجع</button><button class="btn ghost sm" data-a="redo" title="Ctrl+Y">↪️ إعادة</button>
    <span id="vChip" data-s="ok">✅ محفوظ</span>
    <details class="menu"><summary class="btn ghost sm">⋯ المزيد</summary><div>
     <button class="btn sm ghost" data-a="reload">🔄 تحديث المعاينة</button>
     <a class="btn sm ghost" id="vOpen" target="_blank" rel="noopener">↗️ افتح الموقع</a>
     <label style="font-weight:700">رابط الموقع<input id="vU" dir="ltr"></label><button class="btn sm" data-a="url">حفظ الرابط</button><button class="btn sm ghost" data-a="auto">استخدم الرابط التلقائي</button>
-    <button class="btn sm bad" data-a="wipe">مسح كل تعديلات الشكل</button></div></details></div>
-  <div class="vmain"><div id="vpWrap"><div id="vBusy" hidden>⏳ بيحدّث المعاينة…</div><div id="vLoad"></div></div><aside id="vSide"><div id="pEl"></div></aside></div>
+    <button class="btn sm bad" data-a="wipe">مسح كل تعديلات الشكل</button></div></details>
+  </div>
+  <div class="vmain st-main"><div id="vpWrap"><div id="vBusy" hidden>⏳ بيحدّث المعاينة…</div><div id="vLoad"></div></div>
+   <aside id="vSide">
+    <div class="st-tabs"><button type="button" class="on" data-pt="el">🎯 عنصر</button><button type="button" data-pt="add">➕ إضافة</button><button type="button" data-pt="pg">📄 الصفحة</button><button type="button" data-pt="ds">🎨 التصميم</button><button type="button" data-pt="more">⚙️ المزيد</button></div>
+    <div class="st-pane" data-pane="el"><div id="pEl"></div></div>
+    <div class="st-pane" data-pane="add" hidden>
+     <div class="note">اختار النوع، واملا بياناته، وحدّد مكانه في الصفحة. تقدر تعدّله أو تحذفه بعد كده من «📄 الصفحة».</div>
+     <div class="st-kinds">
+      <button type="button" data-addk="text"><b>📝</b>نص<small>عنوان وفقرة وزرار</small></button>
+      <button type="button" data-addk="image"><b>🌄</b>صورة<small>صورة بعرض الصفحة</small></button>
+      <button type="button" data-addk="slide"><b>🖼️</b>سلايد<small>صورة خلفية + كلام</small></button>
+      <button type="button" data-addk="cards"><b>🗂️</b>كروت<small>٢ لـ ٨ كروت بأيقونات</small></button>
+      <button type="button" data-addk="buttons"><b>🔘</b>أزرار<small>أزرار روابط</small></button>
+      <button type="button" data-addk="embed"><b>🎬</b>فيديو / خريطة<small>يوتيوب، فيميو، خرائط جوجل</small></button>
+      <button type="button" data-addk="spacer"><b>↕️</b>مسافة<small>مسافة أو خط فاصل</small></button>
+     </div></div>
+    <div class="st-pane" data-pane="pg" hidden><div id="pPg"></div></div>
+    <div class="st-pane" data-pane="ds" hidden><div id="pThm" class="page"></div></div>
+    <div class="st-pane" data-pane="more" hidden>
+     <div class="st-more">
+      <button type="button" data-go="data"><b>📋</b><span>بيانات الموقع<small>القايمة، التواصل، الخدمات، الفروع، أسعار الطباعة، النصوص</small></span></button>
+      <button type="button" data-go="mine"><b>📝</b><span>تعديلاتي<small>كل تغيير عملته، وامسح اللي مش عاجبك</small></span></button>
+      <button type="button" data-go="hist"><b>🕘</b><span>النسخ السابقة<small>نسخة احتياطية واسترجاع</small></span></button>
+     </div></div>
+   </aside></div>
  </div>
- <div data-view="data" class="page" id="pSite" hidden></div>
- <div data-view="theme" class="page" id="pThm" hidden></div>
- <div data-view="mine" class="page" hidden><div class="card"><h3>📝 تعديلاتي على الموقع</h3><div class="hint">كل تغيير عملته من «تعديل على الموقع». امسح اللي مش عاجبك لوحده.</div><div id="mList" style="margin-top:10px"></div></div></div>
- <div data-view="hist" class="page" hidden><div class="card"><h3>💾 نسخة على جهازك</h3><div class="hint">نزّل كل إعدادات الموقع في ملف، وارجعها منه لو حصلت مشكلة.</div><div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-a="export">⬇️ نزّل نسخة</button><label class="btn sm ghost" style="cursor:pointer">⬆️ استرجع من ملف<input type="file" id="vImport" accept=".json,application/json" hidden></label></div></div><div class="card"><h3>🕘 النسخ السابقة</h3><div class="hint">نسخ بتتاخد تلقائي قبل الحفظ (آخر ١٥). الاسترجاع بياخد نسخة من الوضع الحالي الأول.</div><div id="hList" style="margin-top:10px"></div></div></div>`;
+ <div data-view="data" class="page" id="pSite" hidden><div class="st-vh"><button type="button" class="btn sm ghost" data-go="live">→ رجوع للتعديل المباشر</button></div></div>
+ <div data-view="mine" class="page" hidden><div class="st-vh"><button type="button" class="btn sm ghost" data-go="live">→ رجوع للتعديل المباشر</button></div><div class="card"><h3>📝 تعديلاتي على الموقع</h3><div class="hint">كل تغيير عملته من «تعديل على الموقع». امسح اللي مش عاجبك لوحده.</div><div id="mList" style="margin-top:10px"></div></div></div>
+ <div data-view="hist" class="page" hidden><div class="st-vh"><button type="button" class="btn sm ghost" data-go="live">→ رجوع للتعديل المباشر</button></div><div class="card"><h3>💾 نسخة على جهازك</h3><div class="hint">نزّل كل إعدادات الموقع في ملف، وارجعها منه لو حصلت مشكلة.</div><div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-a="export">⬇️ نزّل نسخة</button><label class="btn sm ghost" style="cursor:pointer">⬆️ استرجع من ملف<input type="file" id="vImport" accept=".json,application/json" hidden></label></div></div><div class="card"><h3>🕘 النسخ السابقة</h3><div class="hint">نسخ بتتاخد تلقائي قبل الحفظ (آخر ١٥). الاسترجاع بياخد نسخة من الوضع الحالي الأول.</div><div id="hList" style="margin-top:10px"></div></div></div>`;
  const data=$v("#pSite");if(S){data.append(...S.childNodes);S.remove()}if(T){$v("#pThm").append(...T.childNodes);T.remove()}
  window.glcSectionNav&&window.glcSectionNav(data);
  $v("#vU").value=url();$v("#vOpen").href=url();
- sec.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-dev],[data-ed],[data-a],[data-pg]");if(!b)return;const d=b.dataset;
+ try{if(localStorage.glcPanel==="0")sec.classList.add("st-collapsed")}catch(e){}
+ sec.addEventListener("click",e=>{const b=e.target.closest("[data-go],[data-dev],[data-ed],[data-a],[data-pg],[data-pt],[data-addk]");if(!b)return;const d=b.dataset;
   if(d.pg){epg=d.pg;sec.querySelectorAll("[data-pg]").forEach(x=>x.classList.toggle("on",x.dataset.pg===epg));post({glc:"page",pg:epg});return}
+  if(d.pt)return ptab(d.pt);if(d.addk)return openBlk(null,epg,d.addk);
   if(d.go)view(d.go);else if(d.dev)setDevice(d.dev);else if(d.ed)setEditing(d.ed==="1");
-  else if(d.a==="addblk")openBlk(null,"home");else if(d.a==="export")exportSettings();else if(d.a==="undo")undo();else if(d.a==="redo")redoF();else if(d.a==="reload")reload();
+  else if(d.a==="panel")panelToggle();else if(d.a==="export")exportSettings();else if(d.a==="undo")undo();else if(d.a==="redo")redoF();else if(d.a==="reload")reload();
   else if(d.a==="url"||d.a==="auto"){const v=d.a==="auto"?"":$v("#vU").value.trim();if(v&&!/^https?:\/\//i.test(v))return toast("الرابط لازم يبدأ بـ https://","bad");
    try{v?localStorage.glcStoreUrl=v:localStorage.removeItem("glcStoreUrl")}catch(x){}$v("#vU").value=url();$v("#vOpen").href=url();F&&(F._ok=false);reload()}
   else if(d.a==="wipe")confirm("مسح كل تعديلات الكلام والصور والألوان والأماكن والأقسام؟ (تقدر تتراجع بعدها)")&&save(u=>{u.rules=[];u.imgs=[];u.emo=[];u.styles=[];u.hide=[];u.order=[];pick=null})});
  $v("#vImport").onchange=e=>{const f=e.target.files[0];e.target.value="";f&&importSettings(f)};
  new ResizeObserver(fit).observe($v("#vpWrap"));addEventListener("resize",fit);
  reload()};
-/* ================= سلايدات الصفحات ================= */
+/* ================= أقسام الصفحة والأقسام المضافة ================= */
 const BPG={home:"الرئيسية",shop:"المتجر",services:"الخدمات",printing:"الطباعة",branches:"الفروع",about:"من نحن"};
-const blkDlg=document.createElement("dialog");blkDlg.style.cssText="border:0;border-radius:18px;padding:0;max-width:560px;width:94vw;max-height:92vh;overflow:auto;direction:rtl";document.body.append(blkDlg);
-const openBlk=(id,page)=>{const b=(U().blocks||[]).find(x=>x.id===id)||{page:page||"home",pos:"bottom",kind:"slide",align:"right"};let img=b.img||"";
- const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?"selected":""}>${l}</option>`).join("");
- const L="display:grid;gap:4px;font-weight:700;font-size:13px";
- blkDlg.innerHTML=`<div style="padding:18px;display:grid;gap:10px"><h3 style="margin:0">${id?"✏️ تعديل السلايد":"➕ سلايد جديد"}</h3>
- <label style="${L}">الصفحة<select id="gbPg">${opt(BPG,b.page)}</select></label>
- <label style="${L}">مكانه في الصفحة<select id="gbPos">${opt({bottom:"في آخر الصفحة",top:"في أول الصفحة"},b.pos||"bottom")}</select></label>
- <label style="${L}">الشكل<select id="gbKind">${opt({slide:"سلايد: صورة خلفية + كلام",text:"كلام بس",image:"صورة بس"},b.kind||"slide")}</select></label>
- <label style="${L}">العنوان<input id="gbT" maxlength="120" value="${escAttr(b.title||"")}"></label>
- <label style="${L}">الكلام<textarea id="gbX" rows="4" maxlength="1200">${esc(b.text||"")}</textarea></label>
- <div style="${L}">الصورة<img id="gbP" style="max-width:100%;max-height:130px;border-radius:10px;object-fit:cover;${img?"":"display:none"}" src="${escAttr(img)}">
-  <div style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn sm" style="cursor:pointer">📤 ارفع صورة<input type="file" accept="image/*" id="gbF" hidden></label><button type="button" class="btn sm ghost" id="gbNo">🗑️ شيل الصورة</button></div>
-  <input id="gbU" dir="ltr" placeholder="أو الصق رابط https://…" value="${escAttr(/^https?:/.test(img)?img:"")}"></div>
- <div style="display:flex;gap:8px"><label style="${L};flex:1">نص الزرار (اختياري)<input id="gbB" maxlength="40" value="${escAttr(b.btn||"")}"></label><label style="${L};flex:1">رابط الزرار<input id="gbL" dir="ltr" placeholder="https://… أو #shop" value="${escAttr(b.link||"")}"></label></div>
- <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="${L}">لون الخلفية<span><input type="color" id="gbBg" value="${/^#[0-9a-f]{6}$/i.test(b.bg||"")?b.bg:"#6d28d9"}"> <label><input type="checkbox" id="gbBgOn" ${b.bg?"checked":""}> استخدم</label></span></label>
-  <label style="${L}">لون الكلام<span><input type="color" id="gbCo" value="${/^#[0-9a-f]{6}$/i.test(b.color||"")?b.color:"#ffffff"}"> <label><input type="checkbox" id="gbCoOn" ${b.color?"checked":""}> استخدم</label></span></label>
-  <label style="${L}">المحاذاة<select id="gbAl">${opt({right:"يمين",center:"وسط",left:"شمال"},b.align||"right")}</select></label></div>
- <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" id="gbCancel">إلغاء</button><button type="button" class="btn" id="gbSave">💾 حفظ</button></div></div>`;
- const g=x=>blkDlg.querySelector(x),pv=()=>{const p=g("#gbP");p.src=img;p.style.display=img?"":"none"};
+const PSECS={home:["home","qk3","glcStats","categories","gxFeat","gxMore","ctaSec"],shop:["shop"],services:["services","glcWhy"],printing:["printing"],branches:["branches"],about:["ctaSec","glcWhy","about","glcTest","glcFaq"]};
+const KIND={text:"📝 نص",image:"🌄 صورة",slide:"🖼️ سلايد",cards:"🗂️ كروت",buttons:"🔘 أزرار",embed:"🎬 فيديو / خريطة",spacer:"↕️ مسافة"};
+const pagePane=()=>{const el=$v("#pPg");if(!el)return;const L=SEC.list||[];
+ el.innerHTML=`<div class="note">أقسام صفحة «${esc(BPG[SEC.pg]||"")}» بالترتيب اللي بتظهر بيه. غيّر الترتيب أو أخفي أو احذف.</div>`+
+  (L.length?L.map((x,i)=>`<div class="st-row${x.hidden?" off":""}" data-i="${i}"><span class="st-n">${esc(x.name)}${x.blk?" <small>مضاف</small>":""}${x.hidden?" <small>مخفي</small>":""}</span><span class="st-ops"><button type="button" data-sop="up" title="فوق">⬆️</button><button type="button" data-sop="down" title="تحت">⬇️</button>${x.blk?'<button type="button" data-sop="edit" title="تعديل">✏️</button><button type="button" data-sop="dup" title="نسخة">📄</button><button type="button" data-sop="del" title="حذف">🗑️</button>':`<button type="button" data-sop="vis" title="${x.hidden?"إظهار":"إخفاء"}">${x.hidden?"👁️":"🙈"}</button>`}</span></div>`).join(""):'<div class="vempty">لسه مفيش أقسام ظاهرة. غيّر الصفحة من فوق.</div>')+
+  `<button type="button" class="btn sm" id="pgAdd" style="margin-top:10px;width:100%">➕ أضف قسم جديد</button>`;
+ const g=x=>el.querySelector(x);g("#pgAdd").onclick=()=>ptab("add");
+ el.querySelectorAll("[data-sop]").forEach(b=>b.onclick=()=>{const i=+b.closest(".st-row").dataset.i,x=L[i],op=b.dataset.sop;
+  if(x.blk){if(op==="edit")return openBlk(x.blk);if(op==="del")return blkOp({op:"del",id:x.blk});if(op==="up"||op==="down")return blkOp({op,id:x.blk});
+   if(op==="dup")return save(u=>{const s=(u.blocks||[]).find(y=>y.id===x.blk);if(s)u.blocks.push({...JSON.parse(JSON.stringify(s)),id:"b"+Date.now().toString(36)})})}
+  else{if(op==="vis")return save(u=>{u.hide.includes(x.id)?u.hide=u.hide.filter(h=>h!==x.id):u.hide.push(x.id)});
+   if(op==="up"||op==="down"){const st=op==="up"?-1:1;let j=i+st;while(j>=0&&j<L.length&&!L[j].id)j+=st;if(j<0||j>=L.length)return toast("القسم ده أول/آخر قسم","bad");
+    const all=(SEC.all||[]).slice(),p=all.indexOf(x.id),q=all.indexOf(L[j].id);if(p<0||q<0)return;[all[p],all[q]]=[all[q],all[p]];return save(u=>{u.order=all})}}})};
+const blkDlg=document.createElement("dialog");blkDlg.className="st-dlg";document.body.append(blkDlg);
+const openBlk=(id,page,kind0)=>{const old=(U().blocks||[]).find(x=>x.id===id),b=JSON.parse(JSON.stringify(old||{page:page||"home",pos:"bottom",kind:kind0||"text",align:"right",items:[]}));
+ b.items=Array.isArray(b.items)?b.items:[];if(!b.items.length&&b.kind==="cards")b.items=[{icon:"⭐",title:"",text:""},{icon:"⭐",title:"",text:""},{icon:"⭐",title:"",text:""}];if(!b.items.length&&b.kind==="buttons")b.items=[{label:"",link:"",style:"solid"}];
+ let img=b.img||"";const L="display:grid;gap:4px;font-weight:700;font-size:13px",hexv=(v,d)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:d;
+ const secOpts=pg=>`<option value="top">في أول الصفحة</option><option value="bottom">في آخر الصفحة</option>`+(PSECS[pg]||[]).map(k=>`<option value="after:${k}">بعد قسم «${esc(NAMES[k]||k)}»</option>`).join("");
+ const curPos=b.after?"after:"+b.after:(b.pos||"bottom");
+ blkDlg.innerHTML=`<div class="st-dh"><h3>${id?"✏️ تعديل":"➕ إضافة"} — <span id="gbKn"></span></h3><button type="button" class="st-x" id="gbX0" aria-label="إغلاق">✕</button></div>
+ <div class="st-db">
+  <div class="st-g2"><label style="${L}">الصفحة<select id="gbPg">${Object.entries(BPG).map(([k,l])=>`<option value="${k}" ${k===b.page?"selected":""}>${l}</option>`).join("")}</select></label>
+  <label style="${L}">المكان<select id="gbPos"></select></label></div>
+  <label style="${L}" id="gbKindW">النوع<select id="gbKind">${Object.entries(KIND).map(([k,l])=>`<option value="${k}" ${k===b.kind?"selected":""}>${l}</option>`).join("")}</select></label>
+  <label style="${L}" data-k="slide text cards buttons embed image">العنوان<input id="gbT" maxlength="120" value="${escAttr(b.title||"")}"></label>
+  <label style="${L}" data-k="slide text cards buttons embed">الكلام (اختياري)<textarea id="gbXt" rows="3" maxlength="1200">${esc(b.text||"")}</textarea></label>
+  <div style="${L}" data-k="slide image"><span>الصورة</span><img id="gbP" style="max-width:100%;max-height:130px;border-radius:10px;object-fit:cover;${img?"":"display:none"}" src="${escAttr(img)}">
+   <div style="display:flex;gap:6px;flex-wrap:wrap"><label class="btn sm" style="cursor:pointer">📤 ارفع صورة<input type="file" accept="image/*" id="gbF" hidden></label><button type="button" class="btn sm ghost" id="gbNo">🗑️ شيل الصورة</button></div>
+   <input id="gbU" dir="ltr" placeholder="أو الصق رابط https://…" value="${escAttr(/^https?:/.test(img)?img:"")}"></div>
+  <div class="st-g2" data-k="slide text"><label style="${L}">نص الزرار (اختياري)<input id="gbB" maxlength="40" value="${escAttr(b.btn||"")}"></label><label style="${L}">رابط الزرار<input id="gbL" dir="ltr" placeholder="https://… أو #shop" value="${escAttr(b.link||"")}"></label></div>
+  <label style="${L}" data-k="image">رابط عند الضغط على الصورة (اختياري)<input id="gbL2" dir="ltr" placeholder="https://… أو #shop" value="${escAttr(b.link||"")}"></label>
+  <div data-k="cards buttons"><div style="${L}"><span id="gbItT"></span></div><div id="gbIts"></div><button type="button" class="btn sm ghost" id="gbItAdd">➕ إضافة عنصر</button></div>
+  <label style="${L}" data-k="cards">عدد الأعمدة<select id="gbCols">${[2,3,4].map(n=>`<option value="${n}" ${(+b.cols||3)===n?"selected":""}>${n}</option>`).join("")}</select></label>
+  <label style="${L}" data-k="embed">رابط الفيديو أو الخريطة<input id="gbEm" dir="ltr" placeholder="https://youtu.be/… أو رابط تضمين خريطة جوجل" value="${escAttr(b.url||"")}"><small style="font-weight:600;color:#7a728f">يوتيوب أو فيميو أو «تضمين خريطة» من خرائط جوجل (Share ← Embed a map، وانسخ الرابط اللي جوه src).</small></label>
+  <div class="st-g2" data-k="spacer"><label style="${L}">الارتفاع (بالبكسل)<input id="gbH" type="number" min="8" max="400" value="${+b.h||40}"></label><label class="chk" style="align-self:end"><input type="checkbox" id="gbLine" ${b.line?"checked":""}> خط فاصل في النص</label></div>
+  <div class="st-g3" data-k="slide text cards buttons"><label style="${L}">لون الخلفية<span><input type="color" id="gbBg" value="${hexv(b.bg,"#2457f5")}"> <label><input type="checkbox" id="gbBgOn" ${b.bg?"checked":""}> استخدم</label></span></label>
+   <label style="${L}">لون الكلام<span><input type="color" id="gbCo" value="${hexv(b.color,"#ffffff")}"> <label><input type="checkbox" id="gbCoOn" ${b.color?"checked":""}> استخدم</label></span></label>
+   <label style="${L}">المحاذاة<select id="gbAl">${optS({right:"يمين",center:"وسط",left:"شمال"},b.align||"right")}</select></label></div>
+ </div><div class="st-df"><button type="button" class="btn ghost" id="gbCancel">إلغاء</button><button type="button" class="btn" id="gbSave">💾 حفظ</button></div>`;
+ const g=x=>blkDlg.querySelector(x),all=x=>[...blkDlg.querySelectorAll(x)];
+ const fillPos=()=>{g("#gbPos").innerHTML=secOpts(g("#gbPg").value);g("#gbPos").value=[...g("#gbPos").options].some(o=>o.value===curPos)&&g("#gbPg").value===b.page?curPos:"bottom"};
+ const kindUi=()=>{const k=g("#gbKind").value;g("#gbKn").textContent=KIND[k];all("[data-k]").forEach(x=>x.hidden=!x.dataset.k.split(" ").includes(k));
+  g("#gbKindW").hidden=!!id;if(k==="cards"||k==="buttons")drawIts()};
+ const drawIts=()=>{const k=g("#gbKind").value,box=g("#gbIts");g("#gbItT").textContent=k==="cards"?"الكروت (لحد ٨)":"الأزرار (لحد ٦)";g("#gbItAdd").hidden=b.items.length>=(k==="cards"?8:6);
+  box.innerHTML=b.items.map((c,i)=>k==="cards"?`<div class="st-it" data-i="${i}"><div class="st-g2"><input data-f="icon" placeholder="أيقونة 😀 أو رابط صورة" value="${escAttr(c.icon||"")}"><input data-f="title" placeholder="عنوان الكارت" value="${escAttr(c.title||"")}"></div><textarea data-f="text" rows="2" placeholder="كلام الكارت">${esc(c.text||"")}</textarea><div class="st-g2"><input data-f="link" dir="ltr" placeholder="رابط (اختياري)" value="${escAttr(c.link||"")}"><input data-f="more" placeholder="نص الرابط (المزيد)" value="${escAttr(c.more||"")}"></div><button type="button" class="btn sm ghost" data-rm="${i}">🗑️ احذف الكارت</button></div>`
+   :`<div class="st-it" data-i="${i}"><div class="st-g2"><input data-f="label" placeholder="نص الزرار" value="${escAttr(c.label||"")}"><input data-f="link" dir="ltr" placeholder="https://… أو #shop أو tel:" value="${escAttr(c.link||"")}"></div><div class="st-g2"><select data-f="style">${optS({solid:"مصمت",outline:"إطار بس"},c.style||"solid")}</select><button type="button" class="btn sm ghost" data-rm="${i}">🗑️ احذف الزرار</button></div></div>`).join("");
+  box.querySelectorAll("[data-f]").forEach(x=>x.oninput=x.onchange=()=>{b.items[+x.closest(".st-it").dataset.i][x.dataset.f]=x.value});
+  box.querySelectorAll("[data-rm]").forEach(x=>x.onclick=()=>{b.items.splice(+x.dataset.rm,1);drawIts()})};
+ g("#gbItAdd").onclick=()=>{b.items.push(g("#gbKind").value==="cards"?{icon:"⭐",title:"",text:""}:{label:"",link:"",style:"solid"});drawIts()};
+ const pv=()=>{const p=g("#gbP");p.src=img;p.style.display=img?"":"none"};
  g("#gbF").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{toast("⏳ جاري رفع الصورة…");const z=await shrinkImg(f,1800),r=await api("uploadImage",{name:f.name,mime:z.mime,data:z.b});if(!r.ok)throw new Error(r.error||"فشل الرفع");img=r.url;g("#gbU").value="";pv();toast("✅ اترفعت")}catch(x){toast("❌ "+x.message,"bad")}};
  g("#gbU").oninput=e=>{img=e.target.value.trim();pv()};g("#gbNo").onclick=()=>{img="";g("#gbU").value="";pv()};
- g("#gbCancel").onclick=()=>blkDlg.close();
- g("#gbSave").onclick=async()=>{const nb={id:b.id||"b"+Date.now().toString(36),page:g("#gbPg").value,pos:g("#gbPos").value,kind:g("#gbKind").value,title:g("#gbT").value.trim(),text:g("#gbX").value.trim(),img,btn:g("#gbB").value.trim(),link:g("#gbL").value.trim(),align:g("#gbAl").value};
-  if(g("#gbBgOn").checked)nb.bg=g("#gbBg").value;if(g("#gbCoOn").checked)nb.color=g("#gbCo").value;
-  if(!nb.title&&!nb.text&&!nb.img)return toast("اكتب عنوان أو كلام أو حط صورة","bad");
-  if(nb.img&&!/^(https?:\/\/|\/)/i.test(nb.img))return toast("رابط الصورة لازم يبدأ بـ https://","bad");
-  if(nb.link&&!/^(https?:\/\/|#|tel:|mailto:|\/)/i.test(nb.link))return toast("رابط الزرار لازم يبدأ بـ https:// أو #","bad");
+ g("#gbPg").onchange=fillPos;g("#gbKind").onchange=kindUi;g("#gbCancel").onclick=g("#gbX0").onclick=()=>blkDlg.close();
+ fillPos();kindUi();
+ g("#gbSave").onclick=async()=>{const k=g("#gbKind").value,pos=g("#gbPos").value,okL=v=>!v||/^(https?:\/\/|#|tel:|mailto:|\/)/i.test(v);
+  const nb={id:b.id||"b"+Date.now().toString(36),page:g("#gbPg").value,kind:k,align:g("#gbAl").value};
+  if(pos.startsWith("after:")){nb.after=pos.slice(6);nb.pos="bottom"}else nb.pos=pos;
+  const T=g("#gbT").value.trim(),X=g("#gbXt").value.trim();if(!g("#gbT").closest("[data-k]").hidden)nb.title=T;if(!g("#gbXt").closest("[data-k]").hidden&&X)nb.text=X;
+  if(k==="slide"||k==="image"){nb.img=img;if(nb.img&&!/^(https?:\/\/|\/)/i.test(nb.img))return toast("رابط الصورة لازم يبدأ بـ https://","bad")}
+  if(k==="slide"||k==="text"){nb.btn=g("#gbB").value.trim();nb.link=g("#gbL").value.trim()}
+  if(k==="image")nb.link=g("#gbL2").value.trim();
+  if(!okL(nb.link))return toast("الرابط لازم يبدأ بـ https:// أو # أو tel:","bad");
+  if(k==="cards"){nb.cols=+g("#gbCols").value;nb.items=b.items.filter(c=>c.title||c.text||c.icon).map(c=>({...c}));if(nb.items.length<1)return toast("أضف كارت واحد على الأقل وفيه كلام","bad");if(nb.items.some(c=>!okL(c.link)))return toast("في رابط كارت غلط","bad")}
+  if(k==="buttons"){nb.items=b.items.filter(c=>c.label&&c.link);if(!nb.items.length)return toast("أضف زرار واحد على الأقل (نص + رابط)","bad");if(nb.items.some(c=>!okL(c.link)))return toast("في رابط زرار غلط","bad")}
+  if(k==="embed"){nb.url=g("#gbEm").value.trim();if(!/^https:\/\/(www\.)?(youtu\.be|youtube\.com|vimeo\.com|google\.com\/maps\/embed)/i.test(nb.url))return toast("الرابط لازم يكون يوتيوب أو فيميو أو تضمين خريطة جوجل","bad")}
+  if(k==="spacer"){nb.h=Math.max(8,Math.min(400,+g("#gbH").value||40));nb.line=g("#gbLine").checked}
+  if(k==="slide"||k==="text"){if(!nb.title&&!nb.text&&!nb.img&&!nb.btn)return toast("اكتب عنوان أو كلام أو حط صورة","bad")}
+  if(k==="image"&&!nb.img)return toast("حط صورة الأول","bad");
+  if(!g("#gbBg").closest("[data-k]").hidden){if(g("#gbBgOn").checked)nb.bg=g("#gbBg").value;if(g("#gbCoOn").checked)nb.color=g("#gbCo").value}
   blkDlg.close();
   await save(u=>{u.blocks=u.blocks||[];const i=u.blocks.findIndex(x=>x.id===nb.id);i>=0?u.blocks[i]=nb:u.blocks.push(nb)});
-  try{const r=await api("getSettings");if(r.ok&&!((r.settings.ui||{}).blocks||[]).some(x=>x.id===nb.id))alert("⚠️ السيرفر (Code.gs) مش بيحفظ «السلايدات» لسه — ابعتلي Code.gs وأظبطهولك.")}catch(e){}};
+  try{const r=await api("getSettings");if(r.ok&&!((r.settings.ui||{}).blocks||[]).some(x=>x.id===nb.id))toast("⚠️ السيرفر (Code.gs) مش بيحفظ الأقسام المضافة لسه","bad")}catch(e){}};
  blkDlg.showModal()};
 const blkOp=d=>{if(d.op==="add")return openBlk(null,d.page);if(d.op==="edit")return openBlk(d.id);
- if(d.op==="del")return confirm("حذف السلايد ده؟")&&save(u=>{u.blocks=(u.blocks||[]).filter(x=>x.id!==d.id)});
- if(d.op==="up"||d.op==="down")save(u=>{const a=u.blocks||[],i=a.findIndex(x=>x.id===d.id);if(i<0)return;const k=x=>x.page+"|"+(x.pos||"bottom"),st=d.op==="up"?-1:1;let j=i;do{j+=st}while(j>=0&&j<a.length&&k(a[j])!==k(a[i]));if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]})};
+ if(d.op==="del")return confirm("حذف القسم ده نهائياً؟")&&save(u=>{u.blocks=(u.blocks||[]).filter(x=>x.id!==d.id)});
+ if(d.op==="up"||d.op==="down")save(u=>{const a=u.blocks||[],i=a.findIndex(x=>x.id===d.id);if(i<0)return;const k=x=>x.page+"|"+(x.after||x.pos||"bottom"),st=d.op==="up"?-1:1;let j=i;do{j+=st}while(j>=0&&j<a.length&&k(a[j])!==k(a[i]));if(j<0||j>=a.length)return toast("ده أول/آخر قسم في مكانه","bad");[a[i],a[j]]=[a[j],a[i]]})};
 addEventListener("message",e=>{if(!built||!e.data)return;const d=e.data,f=[F,NEXT].find(x=>x&&e.source===x.contentWindow);if(!f)return;
  if(d.glc==="ready")return ready(f);
  if(f!==F)return;
  if(d.glc==="page"){epg=d.pg;sec.querySelectorAll("[data-pg]").forEach(x=>x.classList.toggle("on",x.dataset.pg===epg))}
  if(d.glc==="undo")undo();if(d.glc==="redo")redoF();
  if(d.glc==="blockOp")blkOp(d);
- if(d.glc==="pick"){pick=d;draft={...(d.st||{})};view("live");pane();$v("#vSide").scrollTop=0}
+ if(d.glc==="sections"){SEC=d;if(!sec.querySelector('[data-pane="pg"]').hidden)pagePane()}
+  if(d.glc==="pick"){pick=d;draft={...(d.st||{})};view("live");sec.classList.remove("st-collapsed");ptab("el");pane();$v("#vSide").scrollTop=0}
  if(d.glc==="moved"&&pick&&pick.path===d.path){draft={...draft,...d.st};change();pane()}});
 document.addEventListener("keydown",e=>{if(sec.hidden||!(e.ctrlKey||e.metaKey)||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(/^z$/i.test(e.key)&&!e.shiftKey){e.preventDefault();undo()}else if(/^y$/i.test(e.key)||(/^z$/i.test(e.key)&&e.shiftKey)){e.preventDefault();redoF()}});
@@ -2498,7 +2701,7 @@ glcThemeSave=async function(){
 (()=>{
 const g=id=>document.getElementById(id);
 const theme=()=>{const mode=(g("thMode")||{}).value||"light",p=(g("thP")||{}).value,ac=(g("thA")||{}).value;
- return{preset:typeof _pz==="string"?_pz:"",primary:p,accent:ac,font:(g("thFont")||{}).value,radius:(g("thRad")||{}).value,anim:(g("thAnim")||{}).value,mode}};
+ return{preset:typeof _pz==="string"?_pz:"",primary:p,accent:ac,font:(g("thFont")||{}).value,headFont:(g("thHFont")||{}).value,radius:(g("thRad")||{}).value,anim:(g("thAnim")||{}).value,mode}};
 let tm=null;
 const send=()=>{clearTimeout(tm);tm=setTimeout(()=>{const t=theme();document.querySelectorAll("#vpWrap iframe").forEach(f=>{try{f.contentWindow.postMessage({glc:"theme-preview",theme:t},"*")}catch(e){}})},120)};
 const hit=e=>{if(e.target.closest&&e.target.closest("#pThm"))setTimeout(send,10)};
@@ -2883,5 +3086,203 @@ t.addEventListener("click",()=>{
 </script>
 </script>
 
+<style id="gx-admin">
+:root{--v:#2457F5;--ink:#0C1533;--line:#E3E7F0;--bg:#F4F6FA;--navy:#0A1330;--g:linear-gradient(135deg,#2457F5,#3B4FF0)}
+html body{background:var(--bg)}
+html body .btn{border-radius:30px;box-shadow:none}
+html body .btn.ghost{border-color:var(--line)}
+html body input:focus,html body select:focus,html body textarea:focus{box-shadow:0 0 0 3px #2457F526}
+html body #login{border:1px solid var(--line);border-radius:22px}
+html body #app .card{border:1px solid var(--line);border-radius:18px;box-shadow:none}
+html body #app th{background:#F4F6FA;color:#586079}
+html body #app .top{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 18px;margin-bottom:14px}
+html body #tabs .btn{background:#fff;color:var(--ink)}
+html body #tabs .btn.on{background:var(--v);color:#fff;border-color:var(--v)}
+@media (min-width:1000px){
+html body #app.wrap{max-width:none;padding:16px 246px 16px 16px}
+html body #app #tabs{position:fixed;top:0;bottom:0;right:0;width:230px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:4px;margin:0;padding:18px 12px;background:var(--navy);border:0;border-radius:0;overflow-y:auto;z-index:40}
+html body #app #tabs .btn{flex:0 0 auto;width:100%;justify-content:flex-start;border:0;border-radius:12px;background:transparent;color:#BFC8E6;padding:11px 14px;transform:none}
+html body #app #tabs .btn:hover{background:#ffffff14;color:#fff}
+html body #app #tabs .btn.on{background:var(--v);color:#fff}
+}
+/* صفحة تعديل الموقع */
+html body #visual .vnav{display:flex;gap:4px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:12px}
+html body #visual .vnav button{border:0;border-radius:11px;background:transparent;color:#586079;padding:9px 16px;font-weight:700;box-shadow:none}
+html body #visual .vnav button.on{background:var(--navy);color:#fff}
+html body #visual .vtool{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:12px}
+html body #visual .seg{background:var(--bg);border-radius:12px}
+html body #visual .seg button.on{background:#fff;color:var(--v);box-shadow:0 1px 4px #0A13301a}
+html body #visual #vpWrap{background:#E9EDF5;border-radius:18px}
+html body #visual #vLoad{background:var(--bg);color:var(--ink)}
+html body #visual #vSide{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px;max-height:760px;overflow:auto}
+html body #visual .vsp{border-color:#DCE4FD;border-top-color:var(--v)}
+@media (max-width:999px){html body #visual .vmain{grid-template-columns:1fr}html body #visual #vSide{max-height:none}}
+@media (max-width:999px){html body #app #tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:4px}html body #app #tabs .btn{flex:0 0 auto;width:auto;transform:none}
+html body #visual .vnav{flex-wrap:nowrap;overflow-x:auto}html body #visual .vnav button{flex:0 0 auto}
+html body #visual #vPg{max-width:100%;overflow-x:auto;flex-wrap:nowrap}html body #visual #vPg button{flex:0 0 auto;white-space:nowrap}}
+</style>
+<script id="glc-dlg-js">
+(function(){try{
+ var $=function(i){return document.getElementById(i)};
+ var x=$("dlgX");if(x)x.onclick=function(){$("dlg").close()};
+ var c=$("f_code");if(c)c.addEventListener("input",function(){c.value=c.value.replace(/\s+/g,"")});
+ var o=window.openProductDialog;
+ window.openProductDialog=function(code){var r=o(code);try{var p=code?PRODUCTS.find(function(q){return q.code===code}):null;
+  var m=$("moreBox");if(m)m.open=!!(p&&(p.description||p.colors));
+  var b=$("saveBtn");if(b){b.disabled=false;b.textContent="💾 حفظ المنتج"}
+  var bd=document.querySelector("#dlg .dl-body");if(bd)bd.scrollTop=0}catch(e){}return r};
+ /* تعديل الموقع: كل قسم يتفتح ويتقفل، والأول بس مفتوح */
+ var cards=document.querySelectorAll("#site .card");
+ cards.forEach(function(cd,i){var h=cd.querySelector(":scope>h3");if(!h)return;cd.classList.add("acc");if(i===0)cd.classList.add("open");
+  h.addEventListener("click",function(){cd.classList.toggle("open")})});
+}catch(e){console.warn("glc-dlg",e)}})();
+</script>
+<script id="glc-headfont-js">
+(function(){try{
+ var L=glcThemeLoad,S=glcThemeSave;
+ glcThemeLoad=function(){L.apply(this,arguments);var h=document.getElementById("thHFont");if(h)h.value=((SETTINGS||{}).theme||{}).headFont||""};
+ glcThemeSave=async function(){var h=document.getElementById("thHFont");if(h&&SETTINGS)SETTINGS.theme=Object.assign({},SETTINGS.theme,{headFont:h.value});return S.apply(this,arguments)};
+}catch(e){console.warn("headfont",e)}})();
+</script>
+<script id="mk-ads-js">
+(()=>{const tabs=document.getElementById("tabs");if(!tabs)return;
+try{TAB_PERM.ads="site"}catch(e){}
+const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="ads";t.type="button";t.setAttribute("role","tab");t.textContent="📣 الإعلانات";tabs.prepend(t);
+const sec=document.createElement("section");sec.id="ads";sec.setAttribute("role","tabpanel");sec.hidden=true;document.getElementById("account").after(sec);
+let M=null,dirty=false,busy=false;
+const norm=m=>{m=JSON.parse(JSON.stringify(m||{}));m.ticker=m.ticker||{on:false,text:"",speed:30,color:"#f2620f",link:""};m.slides=m.slides||[];m.side=[0,1].map(i=>(m.side||[])[i]||{});m.strip=m.strip||[];m.every=m.every||6;return m};
+const F=(path,label,val,extra="")=>`<label>${label}<input data-p="${path}" value="${escAttr(val||"")}" ${extra}></label>`;
+const pic=(path,v,hint)=>`<div class="ad-pic">${v?`<img src="${escAttr(v)}" alt="">`:`<i>مفيش صورة</i>`}<div>
+ <label class="btn sm">📤 ارفع صورة<input type="file" accept="image/*" data-up="${path}" hidden></label>${v?`<button type="button" class="btn sm ghost" data-clear="${path}">🗑️ شيل</button>`:""}
+ <input data-p="${path}" dir="ltr" placeholder="أو الصق رابط https://" value="${escAttr(v||"")}" data-redraw="1"><small>${hint}</small></div></div>`;
+const link=(path,v)=>F(path,"الرابط عند الضغط",v,'dir="ltr" placeholder="#shop أو #printing أو https://"');
+const tools=(list,i)=>`<span class="ad-tools"><button type="button" class="btn sm ghost" data-mv="${list}.${i}.-1">⬆️</button><button type="button" class="btn sm ghost" data-mv="${list}.${i}.1">⬇️</button><button type="button" class="btn sm ghost" data-rm="${list}.${i}">🗑️</button></span>`;
+function draw(){
+ const k=M.ticker;
+ sec.innerHTML=`<div class="ad-head"><div><h3>إعلانات المتجر</h3><p>أي تعديل بيظهر للعملاء بعد ما تدوس «حفظ».</p></div><button type="button" class="btn" id="adSave">💾 حفظ الإعلانات${dirty?" ●":""}</button></div>
+ <div class="card"><h3>الشريط المتحرك (أعلى الموقع)</h3>
+  <label class="ad-chk"><input type="checkbox" data-p="ticker.on" ${k.on?"checked":""}> شغّل الشريط</label>
+  <label>الكلام (كل سطر إعلان)<textarea data-p="ticker.text" rows="3" placeholder="مثال: عروض العودة للدراسة متاحة دلوقتي">${esc(k.text||"")}</textarea></label>
+  <div class="ad-g">${link("ticker.link",k.link)}${F("ticker.speed","مدة اللفة بالثواني (أكبر = أبطأ)",k.speed,'type="number" min="10" max="120"')}${F("ticker.color","اللون",k.color||"#f2620f",'type="color"')}</div></div>
+ <div class="card"><h3>شرايح البانر الرئيسي</h3><p class="ad-note">المقاس المناسب للصورة 1200×400. تقدر تسيب العنوان فاضي لو الكلام مكتوب جوه الصورة.</p>
+  <div class="ad-g">${F("every","الشريحة تفضل كام ثانية",M.every,'type="number" min="3" max="20"')}<label class="ad-chk"><input type="checkbox" data-p="hideDefault" ${M.hideDefault?"checked":""}> اخفي الشرايح الأساسية (لما يكون عندي شرايح)</label></div>
+  ${M.slides.map((x,i)=>`<div class="ad-item"><div class="ad-row"><b>شريحة ${i+1}</b><label class="ad-chk"><input type="checkbox" data-p="slides.${i}.off" ${x.off?"checked":""}> مخفية مؤقتًا</label>${tools("slides",i)}</div>
+   ${pic(`slides.${i}.img`,x.img,"1200×400")}<div class="ad-g">${F(`slides.${i}.title`,"العنوان",x.title,'maxlength="80"')}${F(`slides.${i}.text`,"سطر توضيحي",x.text,'maxlength="160"')}${F(`slides.${i}.btn`,"كلام الزرار",x.btn,'maxlength="30"')}${link(`slides.${i}.link`,x.link)}${F(`slides.${i}.color`,"لون الخلفية (لو مفيش صورة)",x.color||"#0f1e46",'type="color"')}</div></div>`).join("")}
+  ${M.slides.length<8?'<button type="button" class="btn ghost" data-add="slides">➕ أضف شريحة</button>':""}</div>
+ <div class="card"><h3>المربعين اللي جنب البانر</h3><p class="ad-note">سيبهم فاضيين عشان يفضلوا «الطباعة» و«فروعنا».</p>
+  ${M.side.map((x,i)=>`<div class="ad-item"><b>مربع ${i+1}</b>${pic(`side.${i}.img`,x.img,"600×300")}<div class="ad-g">${F(`side.${i}.title`,"العنوان",x.title,'maxlength="40"')}${F(`side.${i}.text`,"سطر توضيحي",x.text,'maxlength="80"')}${link(`side.${i}.link`,x.link)}</div></div>`).join("")}</div>
+ <div class="card"><h3>صف بنرات صغيرة (بيتسحب بالعرض)</h3><p class="ad-note">بيظهر تحت البانر. المقاس 640×360.</p>
+  ${M.strip.map((x,i)=>`<div class="ad-item"><div class="ad-row"><b>بنر ${i+1}</b>${tools("strip",i)}</div>${pic(`strip.${i}.img`,x.img,"640×360")}${link(`strip.${i}.link`,x.link)}</div>`).join("")}
+  ${M.strip.length<12?'<button type="button" class="btn ghost" data-add="strip">➕ أضف بنر</button>':""}</div>`}
+const set=(path,v)=>{const p=path.split(".");let o=M;for(let i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=v};
+const touch=()=>{dirty=true;const b=sec.querySelector("#adSave");if(b)b.textContent="💾 حفظ الإعلانات ●"};
+async function open(){
+ document.querySelectorAll('section[role="tabpanel"]').forEach(x=>x.hidden=x!==sec);tabs.querySelectorAll(".btn").forEach(b=>b.classList.toggle("on",b===t));
+ if(M&&dirty)return draw();
+ sec.innerHTML='<div class="card">جاري التحميل…</div>';
+ try{const r=await api("getSettings");if(!r.ok)throw new Error(r.error||"");M=norm(((r.settings||{}).ui||{}).market);dirty=false;draw()}
+ catch(e){sec.innerHTML='<div class="card">مقدرتش أحمّل الإعدادات من السيرفر. اتأكد من النت وافتح التبويب تاني.</div>'}}
+async function saveAds(){
+ if(busy)return;busy=true;
+ try{
+  const g=await api("getSettings");if(!g.ok)throw new Error(g.error||"مقدرتش أقرا الإعدادات");
+  const s=g.settings||{};s.ui=s.ui||{};s.ui.market=M;
+  const r=await api("saveSettings",{settings:s,baseV:s._v});if(!r.ok)throw new Error(r.error||(r.conflict?"مدير تاني بيعدّل دلوقتي، جرّب تاني":"محتاج صلاحية مدير"));
+  if(r.v)s._v=r.v;SETTINGS=s;
+  const c=await api("getSettings");
+  if(c.ok&&JSON.stringify(norm(((c.settings||{}).ui||{}).market))!==JSON.stringify(norm(M)))toast("⚠️ السيرفر (Code.gs) ما حفظش الإعلانات. محتاج تعديل في كود gs","bad");
+  else{dirty=false;toast("✅ الإعلانات اتحفظت");draw()}
+ }catch(e){toast("❌ "+e.message,"bad")}finally{busy=false}}
+sec.addEventListener("input",e=>{const x=e.target;if(!x.dataset.p)return;set(x.dataset.p,x.type==="checkbox"?x.checked:x.value);touch()});
+sec.addEventListener("change",async e=>{const x=e.target;
+ if(x.dataset.redraw)return draw();
+ if(!x.dataset.up||!x.files[0])return;const f=x.files[0],model=M;
+ try{toast("⏳ جاري رفع الصورة…");const z=await shrinkImg(f,1600),r=await api("uploadImage",{name:f.name,mime:z.mime,data:z.b});if(!r.ok)throw new Error(r.error||"فشل الرفع");
+  if(model!==M)return;set(x.dataset.up,r.url);touch();draw();toast("✅ الصورة اترفعت، ما تنساش تحفظ")}catch(err){toast("❌ "+err.message,"bad")}});
+sec.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="adSave")return saveAds();
+ if(d.add){M[d.add].push({});touch();draw()}
+ else if(d.clear){set(d.clear,"");touch();draw()}
+ else if(d.rm){const[l,i]=d.rm.split(".");if(!confirm("تمسحه؟"))return;M[l].splice(+i,1);touch();draw()}
+ else if(d.mv){const[l,i,n]=d.mv.split("."),j=+i+ +n;if(j<0||j>=M[l].length)return;[M[l][+i],M[l][j]]=[M[l][j],M[l][+i]];touch();draw()}});
+t.addEventListener("click",open);
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+})();
+</script>
+<script id="glc-rail-js">
+(function(){try{
+ var tabs=document.getElementById("tabs"),top=document.getElementById("navToggle");if(!tabs)return;
+ /* افصل الأيقونة عن الاسم عشان القايمة تتطوي لأيقونات */
+ tabs.querySelectorAll(".btn").forEach(function(b){var n=b.firstChild;if(!n||n.nodeType!==3)return;var m=n.nodeValue.match(/^\s*(\S+)\s+([\s\S]*)$/);if(!m)return;
+  var i=document.createElement("span");i.className="ti";i.textContent=m[1];var l=document.createElement("span");l.className="tl";l.textContent=m[2].trim();
+  b.title=m[2].trim();b.replaceChild(l,n);b.insertBefore(i,l)});
+ var tt=document.createElement("button");tt.type="button";tt.className="tt";tt.id="tabsToggle";tt.setAttribute("aria-label","طي وفتح القايمة");
+ tabs.insertBefore(tt,tabs.firstChild);
+ var K="glcNavRail",wide=function(){return innerWidth>=1000};
+ function paint(){var r=document.body.classList.contains("nav-rail"),h=document.body.classList.contains("nav-hidden");
+  tt.innerHTML=r?'<span class="ti">▶</span>':'<span class="ti">◀</span><span class="tl">طي القايمة</span>';tt.title=r?"افتح القايمة":"اقفل القايمة";
+  if(top){top.textContent=wide()?(r?"☰":"✕"):(h?"☰":"✕");top.setAttribute("aria-expanded",String(wide()?!r:!h))}
+  window.dispatchEvent(new Event("resize"))}
+ function toggle(){if(wide()){var r=document.body.classList.toggle("nav-rail");try{localStorage.setItem(K,r?"1":"0")}catch(e){}}else document.body.classList.toggle("nav-hidden");paint()}
+ var s=null;try{s=localStorage.getItem(K)}catch(e){}
+ if(s==="1")document.body.classList.add("nav-rail");
+ tt.addEventListener("click",toggle);if(top)top.addEventListener("click",toggle);
+ addEventListener("resize",function(){if(top)top.textContent=wide()?(document.body.classList.contains("nav-rail")?"☰":"✕"):(document.body.classList.contains("nav-hidden")?"☰":"✕")});
+ paint();
+}catch(e){console.warn("rail",e)}})();
+</script>
+<style id="mk-admin">
+:root{--v:#1f5bea;--ink:#131a2a;--line:#e3e6ec;--bg:#eef0f4;--navy:#10204c;--g:linear-gradient(0deg,#1f5bea,#1f5bea)}
+.mki{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html body .btn{border-radius:8px}
+html body #app .card,html body #app .top,html body #login,html body #visual .vnav,html body #visual .vtool,html body #visual #vSide{border-radius:12px}
+html body #app #tabs .btn{border-radius:8px}
+html body #app #tabs .btn.on{background:#ffc41f;color:#131a2a;border-color:#ffc41f}
+html body #app .top{border-top:4px solid #ffc41f}
+#ads .ad-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0}
+#ads h3{margin:0 0 6px;font-size:17px}#ads p{margin:0 0 8px;color:#5b6477;font-size:13px}
+#ads .card{margin-bottom:14px;padding:16px}
+#ads label{display:grid;gap:4px;font-weight:700;font-size:13px;margin-bottom:8px;text-align:start}
+#ads label.ad-chk{display:flex;align-items:center;gap:8px}#ads .ad-chk input{width:auto;margin:0}
+#ads label.btn{display:inline-flex;margin:0;width:auto;cursor:pointer}
+#ads input[type=color]{height:42px;padding:4px}
+#ads .ad-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px;align-items:end}
+#ads .ad-item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:#fafbfc}
+#ads .ad-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}#ads .ad-row label{margin:0}
+#ads .ad-tools{margin-inline-start:auto;display:flex;gap:4px}
+#ads .ad-pic{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+#ads .ad-pic>img,#ads .ad-pic>i{width:220px;max-width:100%;height:90px;border-radius:8px;object-fit:cover;border:1px dashed var(--line);display:grid;place-items:center;font-style:normal;color:#8b93a5;font-size:12px;background:#fff}
+#ads .ad-pic>div{flex:1;min-width:220px;display:flex;flex-wrap:wrap;gap:6px;align-content:center}#ads .ad-pic>div input[dir=ltr]{width:100%}#ads .ad-pic small{color:#8b93a5}
+</style>
+<script id="mk-admin-icons">
+(()=>{const EDIT=false;
+const P={mega:'<path d="M3 10v4h4l9 5V5l-9 5zM19 9a4 4 0 010 6M7 14l1 6h3"/>',layers:'<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0M16 4a4 4 0 010 8M18 14a7 7 0 014 7"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',bot:'<path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01"/>',exit:'<path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/>',bell:'<path d="M6 17V10a6 6 0 0112 0v7l2 2H4zM10 21h4"/>',pen:'<path d="M15 4l5 5L9 20H4v-5zM13 6l5 5"/>',palette:'<path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.6-2.2-.5-1.3.3-2.3 1.7-2.3H18a3 3 0 003-3C21 7.400 17 3 12 3z"/><path d="M7.5 11h.01M10 7.500h.01M14.5 7.500h.01"/>',
+note:'<path d="M6 3h13v18H6zM6 7H4M6 12H4M6 17H4M10 8h5M10 12h5"/>',folder:'<path d="M3 6h6l2 2h10v11H3z"/>',file:'<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6"/>',clip:'<path d="M20 11l-8.500 8.500a5 5 0 01-7-7L13 4a3.500 3.500 0 015 5l-8.500 8.500a2 2 0 01-3-3L14 7"/>',
+print:'<path d="M7 8V3h10v5M7 18H4V8h16v10h-3M7 14h10v7H7z"/>',book:'<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14"/>',mail:'<path d="M3 5h18v14H3zM3 7l9 7 9-7"/>',brush:'<path d="M20 3l-9 9 2 2 8-10zM10 13c-4 0-3 6-7 7 5 2 10 0 9-5"/>',
+box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',cart:'<path d="M2 3h3l3 12h11l2-8H6M9 20h.01M18 20h.01"/>',chat:'<path d="M21 12a9 9 0 01-13 8l-5 1 1.500-4.500A9 9 0 1121 12z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+bag:'<path d="M5 7h14l1 14H4zM9 10V6a3 3 0 016 0v4"/>',check:'<path d="M4 12l5 5L20 6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',phone:'<path d="M5 3h4l2 5-3 2a14 14 0 006 6l2-3 5 2v4a2 2 0 01-2 2C10 21 3 14 3 5a2 2 0 012-2z"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',star:'<path d="M12 3l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100L12 16.900 6.600 19.800l1.100-6.100L3.200 9.400l6.100-.8z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0116 0z"/><circle cx="12" cy="10" r="3"/>',plus:'<path d="M12 5v14M5 12h14"/>',up:'<path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/>',down:'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+tool:'<path d="M14 6a4 4 0 015-3l-3 3 2 3 3-3a4 4 0 01-5 6l-9 9-3-3 9-9a4 4 0 011-3z"/>',home:'<path d="M3 11l9-8 9 8M5 10v11h14V10"/>',warn:'<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',send:'<path d="M21 3L3 10l7 3 3 7zM10 13l5-4"/>',
+music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',moon:'<path d="M20 15A9 9 0 119 4a7 7 0 0011 11z"/>',money:'<path d="M3 6h18v12H3z"/><circle cx="12" cy="12" r="3"/>',truck:'<path d="M2 6h12v11H2zM14 10h4l3 3v4h-7M6 19h.01M18 19h.01"/>'};
+const M={"📣":"mega","🗂":"layers","🎭":"layers","🔑":"key","👥":"users","📜":"file","📊":"chart","🤖":"bot","🚪":"exit","🔔":"bell","💬":"chat","🖨":"print","🛒":"cart","🔎":"search","🔍":"search","🛍":"bag","✅":"check","✓":"check","⏳":"clock","☰":"menu","📞":"phone","✕":"x","❌":"x","📦":"box","★":"star","⭐":"star","⚙":"gear","📍":"pin","➕":"plus","📚":"book","📖":"book","✏":"pen","📝":"pen","🎨":"palette","🌈":"palette","📄":"file","📑":"file","📤":"up","⬆":"up","⬇":"down","👤":"user","🛠":"tool","✉":"mail","📧":"mail","✨":"star","🏠":"home","🏪":"home","⚠":"warn","🗑":"trash","📒":"note","📁":"folder","📎":"clip","🖌":"brush","✈":"send","🎵":"music","🗺":"map","👁":"eye","🌙":"moon","💱":"money","🚚":"truck","🕘":"clock"};
+const svg=n=>`<svg class="mki" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const RE=/(?:[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FA]\uFE0F?)/gu;
+/* الإيموجي -> أيقونات خطية (ما عدا اللي صاحب المتجر مخصّص له صورة) */
+function icons(root){
+ if(!root||EDIT)return;
+ const keep=((((typeof SETTINGS!=="undefined"&&SETTINGS)||{}).ui||{}).emo||[]).map(x=>x.from);
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];
+ let n=root.nodeType===3?root:w.nextNode();
+ while(n){RE.lastIndex=0;if(RE.test(n.nodeValue))ns.push(n);n=root.nodeType===3?null:w.nextNode()}
+ ns.forEach(n=>{const p=n.parentElement;if(!p||p.closest("script,style,textarea,svg,[data-t],[contenteditable]"))return;
+  if(p.tagName==="OPTION"){if(!p.hasAttribute("value"))return;n.nodeValue=n.nodeValue.replace(RE,"").trim();return}
+  const t=n.nodeValue,f=document.createDocumentFragment();let last=0,hit=false;
+  t.replace(RE,(m,i)=>{if(keep.includes(m))return m;const k=M[m.replace("\uFE0F","")];if(!k)return m;hit=true;f.append(t.slice(last,i));
+   if(k){const s=document.createElement("span");s.innerHTML=svg(k);f.append(s.firstChild)}last=i+m.length;return m});
+  if(hit){f.append(t.slice(last));n.replaceWith(f)}})}
+
+icons(document.body);new MutationObserver(ms=>ms.forEach(x=>x.addedNodes.forEach(icons))).observe(document.body,{childList:true,subtree:true})})();
+</script>
 </body>
 </html>
