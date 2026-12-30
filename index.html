@@ -613,14 +613,17 @@ function toast(msg, type="ok"){
 }
 
 const PUBLIC_ACTIONS = ["ping","getProducts","getCategories","getSettings"];
-let TOKEN = sessionStorage.getItem("glc_token") || "", ROLE = "owner";
+let TOKEN = localStorage.getItem("glc_token") || "", ROLE = "owner";
 async function api(action, data){
   if(!data && PUBLIC_ACTIONS.includes(action)){
     const r = await fetch(API + "?action=" + encodeURIComponent(action) + "&t=" + Date.now());
     return r.json();
   }
-  const j = await fetch(API, { method:"POST", body: JSON.stringify({ ...(data||{}), action, token:TOKEN }) }).then(r => r.json());
-  if(j && j.error && /انتهت الجلسة/.test(j.error) && action !== "login"){ sessionStorage.clear(); toast("انتهت الجلسة — سجّل دخول تاني","bad"); setTimeout(()=>location.reload(),1400); }
+  const send = () => fetch(API, { method:"POST", body: JSON.stringify({ ...(data||{}), action, token:TOKEN }) }).then(r => r.json());
+  let j = await send();
+  /* محاولة تانية قبل ما نخرّج الموظف */
+  if(j && j.error && /انتهت الجلسة/.test(j.error) && action !== "login"){ await new Promise(r=>setTimeout(r,2000)); j = await send(); }
+  if(j && j.error && /انتهت الجلسة/.test(j.error) && action !== "login"){ localStorage.removeItem("glc_token"); sessionStorage.clear(); toast("انتهت الجلسة — سجّل دخول تاني","bad"); setTimeout(()=>location.reload(),1400); }
   return j;
 }
 
@@ -650,7 +653,7 @@ async function doLogin(){
   
   try{
     const res = await api("login", { user, pass });
-    if(res.ok){ TOKEN = res.token; ROLE = res.role; CURRENT_USER = res.user; sessionStorage.setItem("glc_token", TOKEN); showApp(); return; }
+    if(res.ok){ TOKEN = res.token; ROLE = res.role; CURRENT_USER = res.user; localStorage.setItem("glc_token", TOKEN); showApp(); return; }
     $("#err").textContent = res.error || "اسم المستخدم أو كلمة المرور غير صحيحة";
   }catch(e){ $("#err").textContent = "تعذر الاتصال بالسيرفر"; }
   
@@ -1239,7 +1242,7 @@ async function changeAccount(){
   const old = prompt("اكتب كلمة المرور الحالية"); if(!old) return;
   try{
     const r = await api("changeMyPass", { oldPass:old, newPass:pass });
-    if(r.ok){ toast("✅ تم التغيير، سجّل دخولك مجددًا"); setTimeout(()=>{ sessionStorage.clear(); location.reload(); }, 1500); }
+    if(r.ok){ toast("✅ تم التغيير، سجّل دخولك مجددًا"); setTimeout(()=>{ localStorage.removeItem("glc_token"); sessionStorage.clear(); location.reload(); }, 1500); }
     else toast("❌ " + (r.error||""), "bad");
   }catch(e){ toast("❌ " + e.message, "bad"); }
 }
@@ -1264,7 +1267,8 @@ function bindEvents(){
 
   // Logout
   $("#logout").addEventListener("click", ()=>{
-    sessionStorage.clear();
+    navigator.sendBeacon(API, JSON.stringify({ action:"logout", token:TOKEN }));
+    localStorage.removeItem("glc_token"); sessionStorage.clear();
     location.reload();
   });
 
@@ -2269,7 +2273,7 @@ const _api=api;api=async function(a,d){
  return r};
 const maintOverlay=msg=>{stopPoll();if($1("#glcMaintOv"))return;const d=document.createElement("div");d.id="glcMaintOv";d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#0f172a;color:#fff;display:grid;place-items:center;text-align:center;padding:24px";
  d.innerHTML=`<div style="max-width:420px"><div style="font-size:64px">🛠️</div><h2 style="margin:12px 0">الموقع ولوحة التحكم تحت الصيانة</h2><p style="opacity:.85;line-height:1.9">${h(msg||"هنرجع خلال وقت قصير.")}</p><button class="btn" id="glcMaintOut" style="margin-top:14px">🚪 خروج</button></div>`;
- document.body.append(d);$1("#glcMaintOut").onclick=()=>{sessionStorage.clear();location.reload()}};
+ document.body.append(d);$1("#glcMaintOut").onclick=()=>{localStorage.removeItem("glc_token"); sessionStorage.clear();location.reload()}};
 const afterAuth=r=>{setTimeout(()=>{
  if(isDev())devUi();
  else if(r.branches&&Array.isArray(r.branches)&&r.branches.length&&!r.branches.includes("*")&&!$1("#glcMyBr")){const t=$1(".top h2");t&&t.insertAdjacentHTML("afterend",`<small id="glcMyBr" style="background:#ecfdf3;color:#067647;border-radius:8px;padding:4px 10px;font-weight:800">🏪 فرعك: ${r.branches.map(h).join("، ")}</small>`)}
@@ -3317,6 +3321,65 @@ const sel=document.createElement("select");sel.id="pGrade";
 sel.innerHTML='<option value="all">كل الصفوف</option><option value="none">كتب من غير صف</option>'+G.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 $g("pAvail").after(sel);
 sel.addEventListener("change",()=>renderProducts());
+})();
+</script>
+<script>
+/* مزامنة لحظية للطلبات: طلب خفيف كل 5 ثواني بدل تحميل كل الطلبات */
+(()=>{
+const base=api;let C=null,rev="",on=true,gen=0,full=0,fails=0,running=null,timer;
+const copy=x=>JSON.parse(JSON.stringify(x||[]));
+const pull=()=>running||(running=(async()=>{
+  const g=gen;
+  try{
+    const r=await base("liveSync",{rev:Date.now()-full>60000?"":rev});
+    if(r&&/غير معروف/.test(r.error||"")){on=false;return}
+    if(!r||!r.ok){fails++;return}
+    fails=0;
+    if(!r.changed||g!==gen)return;
+    C={o:r.orders,p:r.print};rev=r.rev;full=Date.now();
+    const po=document.getElementById("printOrders"),pv=po&&!po.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+    if(pv){ORDERS=copy(C.o);renderOrders()}else{PRINT_ORDERS=copy(C.p);renderPrintOrders()}
+    renderAllStats();
+  }catch(e){fails++}
+})().finally(()=>running=null));
+api=async function(a,d){
+  if(on){
+    if(a==="pollOrders"){
+      if(!C)await pull();
+      if(C)return{ok:true,items:[...C.o.slice(0,40).map(x=>({id:x.id,name:x.name,branch:x.branch,kind:"order"})),...C.p.slice(0,40).map(x=>({id:x.id,name:x.name,branch:x.branch,kind:"print"}))]};
+    }
+    if(C&&a==="getOrders")return{ok:true,orders:copy(C.o)};
+    if(C&&a==="getPrintOrders")return{ok:true,orders:copy(C.p)};
+  }
+  const write=/^(updateOrderStatus|setOrderMeta|claimOrder)$/.test(a);
+  if(write){gen++;C=null;rev=""}
+  const r=await base(a,d);
+  if(write){gen++;C=null;rev=""}
+  return r;
+};
+/* استلام الطلب من السيرفر مباشرة */
+addEventListener("click",async e=>{
+  const x=on&&e.target.closest&&e.target.closest('[data-x="take"]');if(!x)return;
+  const tr=x.closest("tr");if(!tr)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  const print=!!tr.querySelector("[data-p-status]"),label=x.textContent;
+  x.disabled=true;x.textContent="⏳";
+  try{
+    const r=await api("claimOrder",{id:tr.dataset.id,type:print?"print":"order"});
+    if(r.ok)toast("✔ استلمت الطلب "+tr.dataset.id);
+    else toast(r.taken?"⚠️ الطلب اتستلم بالفعل"+(r.by?" بواسطة "+r.by:""):r.error,"bad");
+    await (print?loadPrintOrders():loadOrders());renderAllStats();
+  }catch(err){toast("النت وقع، جرّب تاني","bad")}
+  x.disabled=false;x.textContent=label;
+},true);
+const loop=async()=>{
+  clearTimeout(timer);
+  const app=document.getElementById("app");
+  if(TOKEN&&app&&app.style.display!=="none")await pull();
+  if(on)timer=setTimeout(loop,Math.min(60000,(document.hidden?15000:5000)*(1+fails)));
+};
+timer=setTimeout(loop,1000);
 })();
 </script>
 </body>
