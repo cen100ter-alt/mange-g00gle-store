@@ -2740,34 +2740,38 @@ tr.is-hidden{display:none}
 }
 </style>
 <script id="glc-orders-ux">
+addEventListener("click",e=>{const x=e.target.closest&&e.target.closest('[data-x="take"]');if(!x)return;
+ const f=document.querySelector(x.closest("#printOrders")?"#poStatus":"#oStatus");if(f)f.value=""},true);
 (()=>{const KEY="glc_hidden_orders";let H;try{H=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(e){H=new Set()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...H]))}catch(e){}};
 [["#oBody","#orders","o"],["#poBody","#printOrders","p"]].forEach(([b,sec,k])=>{
  const body=document.querySelector(b),box=document.querySelector(sec);if(!body||!box)return;
  const bar=document.createElement("div");bar.className="bulkbar";
- bar.innerHTML='<button type="button" class="btn sm ghost" data-x="done">🧹 إخفاء المُسلَّم والملغي</button><button type="button" class="btn sm ghost" data-x="show">👁️ عرض المخفي</button><span></span>';
- box.querySelector(".tw").before(bar);
+ bar.innerHTML='<button type="button" class="btn sm ghost" data-x="done">🗑️ مسح كل المُسلَّم والملغي نهائيًا</button><span></span>';
+  box.querySelector(".tw").before(bar);
  const mo=new MutationObserver(()=>paint());
  const paint=()=>{mo.disconnect();const rows=[...body.rows],fresh=[];
   rows.forEach(tr=>{const sel=tr.querySelector("[data-"+k+"-status]");if(!sel)return;const id=sel.getAttribute("data-"+k+"-status"),isNew=sel.value==="new";
-   tr.classList.toggle("is-new",isNew);tr.classList.toggle("is-hidden",H.has(id));tr.dataset.id=id;tr.dataset.st=sel.value;
+   tr.classList.toggle("is-new",isNew);tr.dataset.id=id;tr.dataset.st=sel.value;
    if(!tr.querySelector(".tag")){tr.cells[0].insertAdjacentHTML("beforeend",'<span class="tag">'+(isNew?"🔴 لسه محدش استلمه":"✔ اتستلم")+"</span>");
     const td=tr.cells[tr.cells.length-1];
     if(isNew)td.insertAdjacentHTML("afterbegin",'<button type="button" class="btn sm" data-x="take">✋ استلمت الطلب</button> ');
-    td.insertAdjacentHTML("beforeend",' <button type="button" class="btn sm ghost" data-x="hide">'+(H.has(id)?"↩️ رجّعه":"🗑️ إخفاء")+"</button>")}
+    td.insertAdjacentHTML("beforeend",' <button type="button" class="btn sm ghost" data-x="del">'+"🗑️ مسح نهائي"+"</button>")}
    if(isNew)fresh.push(tr)});
   fresh.reverse().forEach(tr=>body.prepend(tr));
-  bar.querySelector("span").textContent="مستني استلام: "+fresh.length+" | مخفي: "+rows.filter(r=>r.classList.contains("is-hidden")).length;
+  bar.querySelector("span").textContent="مستني استلام: "+fresh.length;
   mo.observe(body,{childList:true})};
  const redraw=()=>(k==="o"?renderOrders:renderPrintOrders)();
  box.addEventListener("click",e=>{const x=e.target.closest("[data-x]");if(!x)return;const a=x.dataset.x,tr=x.closest("tr");
   if(a==="take"){const s=tr.querySelector("[data-"+k+"-status]");s.value="contacted";x.disabled=true;s.dispatchEvent(new Event("change",{bubbles:true}));return}
-  if(a==="show"){box.classList.toggle("show-hidden");return}
-  if(a==="hide"){const id=tr.dataset.id;H.has(id)?H.delete(id):H.add(id)}
-  if(a==="done"){if(!confirm("إخفاء كل الطلبات المُسلَّمة والملغية من الجهاز ده؟"))return;
-   [...body.rows].forEach(r=>{if(r.dataset.st==="delivered"||r.dataset.st==="cancelled")H.add(r.dataset.id)})}
-  save();redraw()});
- paint()})})();
+  if(a!=="del"&&a!=="done")return;
+   const ids=a==="del"?[tr.dataset.id]:[...body.rows].filter(r=>r.dataset.st==="delivered"||r.dataset.st==="cancelled").map(r=>r.dataset.id);
+   if(!ids.length)return toast("مفيش طلبات تتمسح");
+   if(!confirm("هيتمسح "+ids.length+" طلب ("+ids.slice(0,5).join("، ")+(ids.length>5?"…":"")+") نهائيًا ومش هيرجع. متأكد؟"))return;
+   api("deleteOrders",{type:k==="p"?"print":"order",ids}).then(async r=>{
+    if(!r.ok)return toast("❌ "+r.error,"bad");
+    toast("✅ اتمسح "+r.n,"ok");await(k==="p"?loadPrintOrders:loadOrders)();renderAllStats()}).catch(()=>toast("النت وقع، جرّب تاني","bad"))});
+paint()})})();
 </script>
 <script id="glc-customers-admin">
 (()=>{
@@ -2889,8 +2893,7 @@ const paint=k=>{
  [...body.rows].forEach(tr=>{
   const id=tr.dataset.id,tag=tr.querySelector(".tag");if(!id)return;
   const o=byId(k,id);if(!o)return;
-  if(o.status!=="new"&&o.createdAt){const t=new Date(o.createdAt).getTime();if(t&&Date.now()-t>14*864e5)tr.classList.add("is-hidden")}
-  if(!tag)return;
+    if(!tag)return;
   if(o.status==="new"){return}
   const who=whoOf(k,o),mine=who&&who===me();
   tag.textContent=who?"✔ استلمه: "+(mine?"أنت ("+who+")":who):"✔ اتستلم";
@@ -3352,7 +3355,7 @@ api=async function(a,d){
     if(C&&a==="getOrders")return{ok:true,orders:copy(C.o)};
     if(C&&a==="getPrintOrders")return{ok:true,orders:copy(C.p)};
   }
-  const write=/^(updateOrderStatus|setOrderMeta|claimOrder)$/.test(a);
+  const write=/^(updateOrderStatus|setOrderMeta|claimOrder|deleteOrders)$/.test(a);
   if(write){gen++;C=null;rev=""}
   const r=await base(a,d);
   if(write){gen++;C=null;rev=""}
