@@ -556,6 +556,7 @@ html body #app .top h2{flex:1;margin:0;min-width:0}
           </div>
         </div>
       </div>
+      <fieldset class="dl-sec" id="gradeBox" hidden><legend>الصف الدراسي (تقدر تختار أكتر من صف)</legend><div id="gradeChecks"></div></fieldset>
       <details class="dl-sec dl-more" id="moreBox">
         <summary>3 · وصف وألوان (اختياري)</summary>
         <div class="dl-f"><label for="f_desc">وصف المنتج</label>
@@ -879,6 +880,8 @@ function renderProducts(){
   if(q) list = list.filter(p => (p.name||"").toLowerCase().includes(q) || String(p.code||"").includes(q));
   if(cat !== "all") list = list.filter(p => p.category === cat);
   if(avail !== "all") list = list.filter(p => (p.available||"yes") === avail);
+  const gr = $("#pGrade")?.value || "all";
+  if(gr !== "all") list = list.filter(p => gr === "none" ? p.category === "books" && !p.grade : String(p.grade||"").split(",").includes(gr));
 
   window.GLC_VIEW = window.GLC_VIEW || {}; window.GLC_VIEW.products = list;
   const body = $("#pBody");
@@ -952,6 +955,7 @@ async function saveProduct(e){
     image: $("#f_img").value.trim(),
     available: $("#f_av").value,
     colors: $("#f_colors").value.trim(),
+    grade: window.glcGrades(),
     description: ($("#f_desc").value||"").trim()
   };
 
@@ -2638,7 +2642,7 @@ document.addEventListener("click",e=>{const w=e.target.closest("[data-wa]"),p=e.
 const picked=new Set();let running=false;
 const bar=document.createElement("div");bar.className="bulkbar";
 bar.innerHTML=`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="bkAll"> تحديد كل الظاهر</label><span id="bkN"></span>
- <select id="bkAct"><option value="">اختار التعديل…</option><option value="yes">خليها متوفرة</option><option value="no">خليها غير متوفرة</option><option value="up">زوّد السعر %</option><option value="down">قلّل السعر %</option><option value="set">سعر ثابت</option><option value="cat">انقلها لفئة</option></select>
+ <select id="bkAct"><option value="">اختار التعديل…</option><option value="yes">خليها متوفرة</option><option value="no">خليها غير متوفرة</option><option value="up">زوّد السعر %</option><option value="down">قلّل السعر %</option><option value="set">سعر ثابت</option><option value="cat">انقلها لفئة</option><option value="grade">حدد الصف الدراسي</option></select><select id="bkGrade" hidden></select>
  <input type="number" id="bkVal" min="0" step="0.5" hidden><select id="bkCat" hidden></select><button type="button" class="btn sm" id="bkGo">تنفيذ</button>`;
 $1("#products .tw").before(bar);
 $1("#products thead tr").insertAdjacentHTML("afterbegin","<th></th>");
@@ -2647,7 +2651,7 @@ const sync=()=>{shown().forEach(c=>c.checked=picked.has(c.dataset.pick));const s
 new MutationObserver(sync).observe($1("#pBody"),{childList:true});
 $1("#pBody").addEventListener("change",e=>{const c=e.target.closest("[data-pick]");if(!c)return;c.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick);sync()});
 $1("#bkAll").onchange=e=>{shown().forEach(c=>e.target.checked?picked.add(c.dataset.pick):picked.delete(c.dataset.pick));sync()};
-$1("#bkAct").onchange=e=>{const a=e.target.value;$1("#bkVal").hidden=!["up","down","set"].includes(a);$1("#bkCat").hidden=a!=="cat";
+$1("#bkAct").onchange=e=>{const a=e.target.value;$1("#bkVal").hidden=!["up","down","set"].includes(a);$1("#bkCat").hidden=a!=="cat";$1("#bkGrade").hidden=a!=="grade";if(a==="grade")$1("#bkGrade").innerHTML=window.GLC_GRADES.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")+'<option value="">من غير صف (مسح)</option>';
  if(a==="cat")$1("#bkCat").innerHTML=CATS.map(c=>`<option value="${escAttr(c.key)}">${esc(c.label)}</option>`).join("")};
 $1("#bkGo").onclick=async()=>{if(running)return;const a=$1("#bkAct").value,n=parseFloat($1("#bkVal").value);
  const list=PRODUCTS.filter(p=>picked.has(String(p.code)));
@@ -2661,7 +2665,7 @@ $1("#bkGo").onclick=async()=>{if(running)return;const a=$1("#bkAct").value,n=par
  running=true;const b=$1("#bkGo");b.disabled=true;const fail=[];
  for(let i=0;i<jobs.length;i++){const p=jobs[i];b.textContent=`⏳ ${i+1} / ${jobs.length}`;
   const product={code:p.code,name:p.name,category:p.category,price:p.price,image:p.image,available:p.available||"yes",colors:p.colors||"",description:p.description||""};
-  if(needs)product.price=price(p);else if(a==="cat")product.category=$1("#bkCat").value;else product.available=a;
+  if(needs)product.price=price(p);else if(a==="cat")product.category=$1("#bkCat").value;else if(a==="grade")product.grade=$1("#bkGrade").value;else product.available=a;
   try{const r=await api("saveProduct",{product});if(!r.ok)throw 0;picked.delete(String(p.code))}catch(e){fail.push(p.code)}}
  running=false;b.disabled=false;b.textContent="تنفيذ";await loadProducts();renderAllStats();sync();
  fail.length?alert("❌ ما اتعدّلوش (لسه متحددين): "+fail.join("، ")):toast("✅ اتعدّل "+jobs.length+" منتج")};
@@ -3283,6 +3287,37 @@ function icons(root){
   if(hit){f.append(t.slice(last));n.replaceWith(f)}})}
 
 icons(document.body);new MutationObserver(ms=>ms.forEach(x=>x.addedNodes.forEach(icons))).observe(document.body,{childList:true,subtree:true})})();
+</script>
+<style>
+#gradeBox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+#gradeChecks{display:flex;flex-wrap:wrap;gap:8px 14px}
+#gradeChecks label{display:flex;gap:6px;align-items:center}
+#gradeChecks input{width:18px;height:18px}
+</style>
+<script>
+/* الصفوف الدراسية للكتب */
+(()=>{
+const NUM=["الأول","الثاني","الثالث","الرابع","الخامس","السادس"];
+const G=window.GLC_GRADES=[["base","تأسيس"],["kg","رياض أطفال"]];
+[["p","ابتدائي",6],["m","إعدادي",3],["s","ثانوي",3]].forEach(([k,l,n])=>{for(let i=0;i<n;i++)G.push([k+(i+1),NUM[i]+" "+l])});
+const $g=id=>document.getElementById(id);
+$g("gradeChecks").innerHTML=G.map(([k,l])=>`<label><input type="checkbox" value="${k}"> ${l}</label>`).join("");
+window.glcGrades=()=>[...document.querySelectorAll("#gradeChecks input:checked")].map(c=>c.value).join(",");
+const toggle=()=>$g("gradeBox").hidden=$g("f_cat").value!=="books";
+$g("f_cat").addEventListener("change",toggle);
+const open=window.openProductDialog;
+window.openProductDialog=function(code){
+  open(code);
+  const p=code?PRODUCTS.find(x=>x.code===code):null, have=String((p&&p.grade)||"").split(",");
+  document.querySelectorAll("#gradeChecks input").forEach(c=>c.checked=have.includes(c.value));
+  toggle();
+};
+/* فلتر الصف في تبويب المنتجات */
+const sel=document.createElement("select");sel.id="pGrade";
+sel.innerHTML='<option value="all">كل الصفوف</option><option value="none">كتب من غير صف</option>'+G.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+$g("pAvail").after(sel);
+sel.addEventListener("change",()=>renderProducts());
+})();
 </script>
 </body>
 </html>
