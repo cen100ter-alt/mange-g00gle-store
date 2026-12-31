@@ -248,6 +248,7 @@ html body #app .top h2{flex:1;margin:0;min-width:0}
 }
 @media (max-width:999px){body.nav-hidden #app #tabs{display:none!important}}
 </style>
+<style>.ad-grid{display:grid;grid-template-columns:minmax(0,720px);gap:12px;margin:12px 0}.ad-tile{border:1px solid #ddd;border-radius:12px;padding:8px;min-width:0}.ad-prev{position:relative;aspect-ratio:3/1;display:grid;align-items:center;overflow:hidden;border-radius:10px}.ad-prev img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ad-prev div{position:relative;display:grid;gap:4px;justify-items:start;padding:0 20px;text-shadow:0 1px 3px #0004}.ad-prev span{background:#131a2a;color:#fff;border-radius:8px;padding:3px 12px;font-size:12px}</style>
 </head>
 <body>
 <noscript><div style="padding:20px;text-align:center;background:#FEE4E2;color:#7a1a1a;font-weight:700">⚠️ هذه اللوحة تحتاج تفعيل JavaScript</div></noscript>
@@ -2646,7 +2647,7 @@ document.addEventListener("click",e=>{const w=e.target.closest("[data-wa]"),p=e.
 const picked=new Set();let running=false;
 const bar=document.createElement("div");bar.className="bulkbar";
 bar.innerHTML=`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="bkAll"> تحديد كل الظاهر</label><span id="bkN"></span>
- <select id="bkAct"><option value="">اختار التعديل…</option><option value="yes">خليها متوفرة</option><option value="no">خليها غير متوفرة</option><option value="up">زوّد السعر %</option><option value="down">قلّل السعر %</option><option value="set">سعر ثابت</option><option value="cat">انقلها لفئة</option><option value="grade">حدد الصف الدراسي</option></select><select id="bkGrade" hidden></select>
+ <select id="bkAct"><option value="">اختار التعديل…</option><option value="yes">خليها متوفرة</option><option value="no">خليها غير متوفرة</option><option value="up">زوّد السعر %</option><option value="down">قلّل السعر %</option><option value="set">سعر ثابت</option><option value="undo">↩️ شيل الخصم (رجّع السعر الأصلي)</option><option value="cat">انقلها لفئة</option><option value="grade">حدد الصف الدراسي</option></select><select id="bkGrade" hidden></select>
  <input type="number" id="bkVal" min="0" step="0.5" hidden><select id="bkCat" hidden></select><button type="button" class="btn sm" id="bkGo">تنفيذ</button>`;
 $1("#products .tw").before(bar);
 $1("#products thead tr").insertAdjacentHTML("afterbegin","<th></th>");
@@ -2662,14 +2663,14 @@ $1("#bkGo").onclick=async()=>{if(running)return;const a=$1("#bkAct").value,n=par
  if(!list.length)return toast("حدد منتجات الأول","bad");if(!a)return toast("اختار التعديل","bad");
  const needs=["up","down","set"].includes(a);if(needs&&(!Number.isFinite(n)||n<0||(a==="down"&&n>=100)))return toast("اكتب رقم صحيح","bad");
  const price=p=>a==="set"?n:Math.round(+p.price*(a==="up"?1+n/100:1-n/100)*100)/100;
- const jobs=list.filter(p=>!(a==="up"||a==="down")||+p.price>0),skip=list.length-jobs.length;
- if(!jobs.length)return toast("المنتجات المحددة ملهاش سعر","bad");
+ const jobs=list.filter(p=>a==="undo"?+p.oldPrice>+p.price:!(a==="up"||a==="down")||+p.price>0),skip=list.length-jobs.length;
+ if(!jobs.length)return toast(a==="undo"?"المنتجات المحددة مفيهاش خصم":"المنتجات المحددة ملهاش سعر","bad");
  const ex=jobs[0];
- if(!confirm(`هيتعدّل ${jobs.length} منتج`+(needs?`\nمثال: ${ex.name}: ${ex.price||"—"} ← ${price(ex)} ج`:"")+(skip?`\n(${skip} من غير سعر هيتسابوا)`:"")+"\nتكمّل؟"))return;
+ if(!confirm(`هيتعدّل ${jobs.length} منتج`+(needs?`\nمثال: ${ex.name}: ${ex.price||"—"} ← ${price(ex)} ج`:"")+(a==="undo"?`\nمثال: ${ex.name}: ${ex.price} ← ${ex.oldPrice} ج`:"")+(skip?`\n(${skip} ${a==="undo"?"من غير خصم":"من غير سعر"} هيتسابوا)`:"")+"\nتكمّل؟"))return;
  running=true;const b=$1("#bkGo");b.disabled=true;const fail=[];
  for(let i=0;i<jobs.length;i++){const p=jobs[i];b.textContent=`⏳ ${i+1} / ${jobs.length}`;
   const product={code:p.code,name:p.name,category:p.category,price:p.price,image:p.image,available:p.available||"yes",colors:p.colors||"",description:p.description||""};
-  if(needs)product.price=price(p);else if(a==="cat")product.category=$1("#bkCat").value;else if(a==="grade")product.grade=$1("#bkGrade").value;else product.available=a;
+  if(needs){product.price=price(p);product.oldPrice=a==="down"&&n>0?String(+p.oldPrice>+p.price?p.oldPrice:p.price):""}else if(a==="undo"){product.price=p.oldPrice;product.oldPrice=""}else if(a==="cat")product.category=$1("#bkCat").value;else if(a==="grade")product.grade=$1("#bkGrade").value;else product.available=a;
   try{const r=await api("saveProduct",{product});if(!r.ok)throw 0;picked.delete(String(p.code))}catch(e){fail.push(p.code)}}
  running=false;b.disabled=false;b.textContent="تنفيذ";await loadProducts();renderAllStats();sync();
  fail.length?alert("❌ ما اتعدّلوش (لسه متحددين): "+fail.join("، ")):toast("✅ اتعدّل "+jobs.length+" منتج")};
@@ -3161,7 +3162,11 @@ try{TAB_PERM.ads="site"}catch(e){}
 const t=document.createElement("button");t.className="btn ghost";t.dataset.tab="ads";t.type="button";t.setAttribute("role","tab");t.textContent="📣 الإعلانات";tabs.prepend(t);
 const sec=document.createElement("section");sec.id="ads";sec.setAttribute("role","tabpanel");sec.hidden=true;document.getElementById("account").after(sec);
 let M=null,dirty=false,busy=false;
-const norm=m=>{m=JSON.parse(JSON.stringify(m||{}));m.ticker=m.ticker||{on:false,text:"",speed:30,color:"#f2620f",link:""};m.slides=m.slides||[];m.side=[0,1].map(i=>(m.side||[])[i]||{});m.strip=m.strip||[];m.every=m.every||6;return m};
+const norm=m=>{m=JSON.parse(JSON.stringify(m||{}));m.ticker=m.ticker||{on:false,text:"",speed:30,color:"#f2620f",link:""};m.slides=m.slides||[];m.side=[0,1].map(i=>(m.side||[])[i]||{});m.strip=m.strip||[];m.every=m.every||6;if(!m.v2){const own=m.slides.some(x=>!x.off&&(x.title||x.img||x.video));if(!(m.hideDefault&&own))m.slides=[...m.slides,{base:1},{base:2},{base:3}];m.v2=true}return m};
+const BASE={1:["#ffc928","#131a2a","الشريحة الترحيبية","تسوّق الآن"],2:["#6c2bd9","#fff","اطبع ملفك من البيت","اطلب طباعة"],3:["#0f1e46","#fff","خدمات طلابية ومكتبية","شوف الخدمات"]};
+const prev=x=>{const b=BASE[x.base];if(b)return`<div class="ad-prev" style="background:${b[0]};color:${b[1]}"><div><b>${b[2]}</b><span>${b[3]}</span></div></div>`;
+ const y=String(x.video||"").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/),pic=y?`https://img.youtube.com/vi/${y[1]}/hqdefault.jpg`:x.video?"":x.img,txt=x.title||x.text||x.btn;
+ return`<div class="ad-prev" style="background:${escAttr(x.color||"#0f1e46")};color:#fff">${pic?`<img src="${escAttr(pic)}" alt="">`:""}<div>${x.video?"<b>▶️ فيديو</b>":""}${txt?`<b>${esc(x.title||"")}</b><small>${esc(x.text||"")}</small>${x.btn?`<span>${esc(x.btn)}</span>`:""}`:""}</div></div>`};
 const F=(path,label,val,extra="")=>`<label>${label}<input data-p="${path}" value="${escAttr(val||"")}" ${extra}></label>`;
 const pic=(path,v,hint)=>`<div class="ad-pic">${v?`<img src="${escAttr(v)}" alt="">`:`<i>مفيش صورة</i>`}<div>
  <label class="btn sm">📤 ارفع صورة<input type="file" accept="image/*" data-up="${path}" hidden></label>${v?`<button type="button" class="btn sm ghost" data-clear="${path}">🗑️ شيل</button>`:""}
@@ -3175,11 +3180,13 @@ function draw(){
   <label class="ad-chk"><input type="checkbox" data-p="ticker.on" ${k.on?"checked":""}> شغّل الشريط</label>
   <label>الكلام (كل سطر إعلان)<textarea data-p="ticker.text" rows="3" placeholder="مثال: عروض العودة للدراسة متاحة دلوقتي">${esc(k.text||"")}</textarea></label>
   <div class="ad-g">${link("ticker.link",k.link)}${F("ticker.speed","مدة اللفة بالثواني (أكبر = أبطأ)",k.speed,'type="number" min="10" max="120"')}${F("ticker.color","اللون",k.color||"#f2620f",'type="color"')}</div></div>
- <div class="card"><h3>شرايح البانر الرئيسي</h3><p class="ad-note">المقاس المناسب للصورة 1200×400. تقدر تسيب العنوان فاضي لو الكلام مكتوب جوه الصورة.</p>
-  <div class="ad-g">${F("every","الشريحة تفضل كام ثانية",M.every,'type="number" min="3" max="20"')}<label class="ad-chk"><input type="checkbox" data-p="hideDefault" ${M.hideDefault?"checked":""}> اخفي الشرايح الأساسية (لما يكون عندي شرايح)</label></div>
-  ${M.slides.map((x,i)=>`<div class="ad-item"><div class="ad-row"><b>شريحة ${i+1}</b><label class="ad-chk"><input type="checkbox" data-p="slides.${i}.off" ${x.off?"checked":""}> مخفية مؤقتًا</label>${tools("slides",i)}</div>
-   ${pic(`slides.${i}.img`,x.img,"1200×400")}<div class="ad-g">${F(`slides.${i}.title`,"العنوان",x.title,'maxlength="80"')}${F(`slides.${i}.text`,"سطر توضيحي",x.text,'maxlength="160"')}${F(`slides.${i}.btn`,"كلام الزرار",x.btn,'maxlength="30"')}${link(`slides.${i}.link`,x.link)}${F(`slides.${i}.color`,"لون الخلفية (لو مفيش صورة)",x.color||"#0f1e46",'type="color"')}</div></div>`).join("")}
-  ${M.slides.length<8?'<button type="button" class="btn ghost" data-add="slides">➕ أضف شريحة</button>':""}</div>
+ <div class="card"><h3>البانر زي ما هو في المتجر</h3><p class="ad-note">الترتيب هنا هو نفس ترتيب العرض. شيل أو حط أو رتّب، وبعدين دوس «حفظ». المقاس المناسب 1200×400.</p>
+  <div class="ad-grid">${M.slides.map((x,i)=>`<div class="ad-tile"><div class="ad-row"><b>${i+1}${x.off?" (مخفية)":""}</b>${tools("slides",i)}<label class="btn sm ghost">🔄 غيّر<input type="file" accept="image/*,video/*" data-up="slides.${i}" hidden></label></div>${prev(x)}
+   ${x.base?"":`<details><summary>كلام ورابط (اختياري)</summary>${F(`slides.${i}.title`,"العنوان",x.title,'maxlength="80"')}${F(`slides.${i}.text`,"سطر توضيحي",x.text,'maxlength="160"')}${F(`slides.${i}.btn`,"كلام الزرار",x.btn,'maxlength="30"')}${link(`slides.${i}.link`,x.link)}</details>`}</div>`).join("")}</div>
+  <label class="btn">➕ ارفع صورة / GIF / فيديو<input type="file" accept="image/*,video/*" data-new="1" hidden></label>
+  <button type="button" class="btn ghost" data-yt="1">🔗 فيديو يوتيوب</button>
+  ${[1,2,3].some(k=>!M.slides.some(x=>x.base===k))?'<button type="button" class="btn ghost" data-base="1">↩️ رجّع الشرايح الأساسية</button>':""}
+  ${F("every","كل شريحة تفضل كام ثانية",M.every,'type="number" min="3" max="20"')}</div>
  <div class="card"><h3>المربعين اللي جنب البانر</h3><p class="ad-note">سيبهم فاضيين عشان يفضلوا «الطباعة» و«فروعنا».</p>
   ${M.side.map((x,i)=>`<div class="ad-item"><b>مربع ${i+1}</b>${pic(`side.${i}.img`,x.img,"600×300")}<div class="ad-g">${F(`side.${i}.title`,"العنوان",x.title,'maxlength="40"')}${F(`side.${i}.text`,"سطر توضيحي",x.text,'maxlength="80"')}${link(`side.${i}.link`,x.link)}</div></div>`).join("")}</div>
  <div class="card"><h3>صف بنرات صغيرة (بيتسحب بالعرض)</h3><p class="ad-note">بيظهر تحت البانر. المقاس 640×360.</p>
@@ -3207,11 +3214,21 @@ async function saveAds(){
 sec.addEventListener("input",e=>{const x=e.target;if(!x.dataset.p)return;set(x.dataset.p,x.type==="checkbox"?x.checked:x.value);touch()});
 sec.addEventListener("change",async e=>{const x=e.target;
  if(x.dataset.redraw)return draw();
- if(!x.dataset.up||!x.files[0])return;const f=x.files[0],model=M;
- try{toast("⏳ جاري رفع الصورة…");const z=await shrinkImg(f,1600),r=await api("uploadImage",{name:f.name,mime:z.mime,data:z.b});if(!r.ok)throw new Error(r.error||"فشل الرفع");
-  if(model!==M)return;set(x.dataset.up,r.url);touch();draw();toast("✅ الصورة اترفعت، ما تنساش تحفظ")}catch(err){toast("❌ "+err.message,"bad")}});
+ const d=x.dataset;if(!(d.up||d.new)||!x.files[0])return;const f=x.files[0],model=M,vid=/^video\//.test(f.type);
+ if(vid&&!d.new&&!/^slides\./.test(d.up))return toast("الفيديو في البانر الرئيسي بس","bad");
+ if(f.size>(vid?15:8)*1048576)return toast("الملف كبير: الفيديو لحد 15 ميجا والصورة لحد 8","bad");
+ try{toast("⏳ جاري الرفع…");
+  const raw=()=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({mime:f.type,b:r.result.split(",")[1]});r.onerror=no;r.readAsDataURL(f)});
+  const z=vid||f.type==="image/gif"?await raw():await shrinkImg(f,1600),r=await api("uploadImage",{name:f.name,mime:z.mime,data:z.b});if(!r.ok)throw new Error(r.error||"فشل الرفع");
+  if(model!==M)return;
+  if(d.new){M.slides.push(vid?{video:r.url}:{img:r.url})}
+  else if(/^slides\.\d+$/.test(d.up)){const o=M.slides[+d.up.split(".")[1]];o.img=vid?"":r.url;o.video=vid?r.url:"";delete o.base}
+  else set(d.up,r.url);
+  touch();draw();toast("✅ اترفع، دوس حفظ")}catch(err){toast("❌ "+err.message,"bad")}});
 sec.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(b.id==="adSave")return saveAds();
+ if(d.base){[1,2,3].forEach(k=>{if(!M.slides.some(x=>x.base===k))M.slides.push({base:k})});touch();return draw()}
+ if(d.yt){const u=(prompt("الصق رابط فيديو يوتيوب")||"").trim();if(!u)return;if(!/youtu\.?be/.test(u))return toast("ده مش رابط يوتيوب","bad");M.slides.push({video:u});touch();return draw()}
  if(d.add){M[d.add].push({});touch();draw()}
  else if(d.clear){set(d.clear,"");touch();draw()}
  else if(d.rm){const[l,i]=d.rm.split(".");if(!confirm("تمسحه؟"))return;M[l].splice(+i,1);touch();draw()}
